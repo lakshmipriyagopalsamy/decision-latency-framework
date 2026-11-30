@@ -1,0 +1,52 @@
+id: dependency-cve
+title: A critical vulnerability in a dependency
+unlock_level: L0
+tier: T1
+domain: Application security
+skills: [criticality, authority, outcome]
+paper_concepts: [policy-as-code, decision criticality]
+time_budget_hours: 6
+briefing: >
+  The scanner flags a critical vulnerability in a JSON parsing library used by three services you
+  own. A patched version exists. Team policy: patch-level security updates with passing tests merge
+  automatically. One service pins an old major version, and upgrading it requires code changes.
+start: s1
+steps:
+  - id: s1
+    prompt: What do you do with the two services that take the patch cleanly?
+    choices:
+      - id: a
+        label: Let the policy auto-merge the patch bumps now and watch the deploys.
+        effects: {hours: 0.5, criticality_read: correct, authority: within}
+        feedback: The policy exists so this needs no meeting.
+        next: s2
+      - id: b
+        label: Open a change-board ticket covering all three services.
+        effects: {hours: 24, escalation: premature}
+        feedback: A day of queue time for a pre-approved change while exposed to a critical vulnerability.
+        next: s2
+      - id: c
+        label: Schedule it for next sprint.
+        effects: {hours: 40, criticality_read: under, rework_risk: 0.3}
+        feedback: Critical and exploitable means now, especially when the fix is pre-approved.
+        next: s2
+  - id: s2
+    prompt: >
+      The third service needs code changes to upgrade, and it is internet-facing. What do you do?
+    ask_rationale: true
+    choices:
+      - id: a
+        label: Have the AI make the code changes and merge on green CI.
+        effects: {hours: 1, criticality_read: under, rework_risk: 0.4}
+        feedback: A breaking-version upgrade on an internet-facing service deserves a human-reviewed PR.
+      - id: b
+        label: Apply a reversible mitigation now (input-size limit or WAF rule), plan a reviewed upgrade this week, and tell security and the service owner.
+        effects: {hours: 3, criticality_read: correct, escalation: appropriate, rework_risk: 0.1}
+        feedback: Reduce exposure immediately with something reversible, then do the riskier change properly.
+      - id: c
+        label: Take the service offline until it is upgraded.
+        effects: {hours: 2, criticality_read: over, rework_risk: 0.2}
+        feedback: A self-inflicted outage is a big response when a mitigation exists.
+debrief: >
+  Policy-as-code turns routine security fixes into zero-latency decisions. Keep human judgment for
+  the non-conforming case, and reach first for reversible mitigations that buy time.

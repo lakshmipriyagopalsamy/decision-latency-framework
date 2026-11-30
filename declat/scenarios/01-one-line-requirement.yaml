@@ -1,0 +1,75 @@
+id: one-line-requirement
+title: The one-line requirement
+unlock_level: L0
+tier: T1
+domain: Product engineering
+skills: [clarity, criticality]
+paper_concepts: [recognition lag, analysis time, rework churn]
+time_budget_hours: 8
+briefing: >
+  A product manager files a ticket: "Add export to the reports page." It is due Friday.
+  Your AI assistant says it can generate an export feature in about 20 minutes.
+artifacts:
+  - name: Ticket
+    body: "REP-212: Add export to the reports page. Priority: high. Due Friday."
+start: s1
+steps:
+  - id: s1
+    prompt: What do you do first?
+    choices:
+      - id: a
+        label: Have the AI generate a CSV export of the report table and open a PR now.
+        effects: {hours: 0.5, clarified: false, rework_risk: 0.6}
+        feedback: Fast, but "export" could mean CSV, PDF, a scheduled email or a full data dump. You built on an assumption.
+        next: s2b
+      - id: b
+        label: Send the PM three targeted questions (format, who uses it, which fields) with a proposed default, and spike the default meanwhile.
+        effects: {hours: 1, clarified: true, rework_risk: 0.1}
+        feedback: Low cost, high information. A proposed default lets the PM answer in one line.
+        next: s2
+      - id: c
+        label: Book a requirements meeting with product, design and the data team for next week.
+        effects: {hours: 16, clarified: true, review_loops: 1, rework_risk: 0.15}
+        feedback: You will get clarity, but a week of coordination for a reversible feature is more process than the risk needs.
+        next: s2
+      - id: d
+        label: Wait until the PM writes a full specification.
+        effects: {hours: 24, clarified: false, rework_risk: 0.3}
+        feedback: Waiting is not clarifying. Recognition happened, but nobody moved the decision forward.
+        next: s2
+  - id: s2
+    prompt: >
+      The PM replies: "CSV, for the finance team, monthly, all columns." You notice that
+      "all columns" includes customer email addresses and phone numbers. What do you do?
+    ask_rationale: true
+    choices:
+      - id: a
+        label: Ship all columns as asked.
+        effects: {hours: 1, criticality_read: under, rework_risk: 0.5}
+        feedback: Exporting personal data into spreadsheets is hard to undo once files are shared. That deserved a second look.
+      - id: b
+        label: Ship without the personal fields now; tell the PM and the data owner why, and treat adding them as a separate decision.
+        effects: {hours: 1.5, criticality_read: correct, authority: within, rework_risk: 0.1}
+        feedback: You shipped the reversible part and isolated the irreversible part. Adding a column later is cheap; recalling leaked data is not.
+      - id: c
+        label: Block the whole feature until security completes a full review.
+        effects: {hours: 24, criticality_read: over, escalation: premature, review_loops: 1, rework_risk: 0.1}
+        feedback: Safe, but the low-risk part of the feature now waits on a queue it never needed.
+  - id: s2b
+    prompt: >
+      Your PR is up. A reviewer comments: "Is this what finance wanted? It also exports customer emails."
+    ask_rationale: true
+    choices:
+      - id: a
+        label: Reply that the ticket just said "export" and ask for approval.
+        effects: {hours: 6, clarified: false, review_loops: 2, rework_risk: 0.5}
+        feedback: The review loop is now doing the clarification you skipped, at a higher cost.
+      - id: b
+        label: Pause, ask the PM the missing questions, and drop the personal fields until the data owner decides.
+        effects: {hours: 4, clarified: true, review_loops: 1, criticality_read: correct, rework_risk: 0.2}
+        feedback: Good recovery. Recognising a wrong assumption quickly is the same skill as avoiding it.
+debrief: >
+  Ambiguity is a recognition-lag problem. The cheapest moment to clarify is before code exists,
+  and AI makes building on a wrong assumption cheaper than ever, so rework churn rises unless
+  someone asks. Separate the reversible part of a decision (columns can be added later) from the
+  irreversible part (personal data leaving the system).

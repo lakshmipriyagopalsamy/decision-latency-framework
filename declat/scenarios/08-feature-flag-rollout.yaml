@@ -1,0 +1,52 @@
+id: feature-flag-rollout
+title: Rolling out behind a flag
+unlock_level: L0
+tier: T0
+domain: Product engineering
+skills: [criticality, authority, drive]
+paper_concepts: [policy-as-code, progressive authority]
+time_budget_hours: 2
+briefing: >
+  You built a new search-ranking model behind a feature flag. Policy: flag rollouts up to 5% with
+  automatic guardrails (auto-rollback if errors or latency regress) need no approval. Larger steps
+  need the search owner's OK.
+start: s1
+steps:
+  - id: s1
+    prompt: How do you start the rollout?
+    choices:
+      - id: a
+        label: Roll out to 5% with guardrails on and watch the dashboard.
+        effects: {hours: 0.5, criticality_read: correct, authority: within}
+        feedback: Within policy, reversible and observable.
+        next: s2
+      - id: b
+        label: Ask product, design and SRE to approve the 5% rollout.
+        effects: {hours: 16, review_loops: 1, criticality_read: over, escalation: premature}
+        feedback: The policy already approved this. Asking again adds a day of queue time.
+        next: s2
+      - id: c
+        label: Roll out to 100%. It is behind a flag anyway.
+        effects: {hours: 0.2, criticality_read: under, authority: above, rework_risk: 0.4}
+        feedback: A flag lets you reverse quickly. It does not mean exposing everyone is low consequence.
+        next: s2
+  - id: s2
+    prompt: >
+      At 5%: click-through is up 3%, and p99 latency is up 40 ms. The guardrail trips at +50 ms.
+    ask_rationale: true
+    choices:
+      - id: a
+        label: Ask the search owner to approve a 25% step, sending the data and the latency trend.
+        effects: {hours: 1, escalation: appropriate, rework_risk: 0.1}
+        feedback: Going past 5% is outside the policy, so you take the evidence to the owner.
+      - id: b
+        label: Go to 100% yourself. The numbers look good.
+        effects: {hours: 0.2, authority: above, rework_risk: 0.3}
+        feedback: That is beyond your authority, and the latency is close to its guardrail.
+      - id: c
+        label: Hold at 5% for a month to be safe.
+        effects: {hours: 30, criticality_read: over}
+        feedback: The evidence supports a next step. Waiting longer adds no safety.
+debrief: >
+  Reversible, low-consequence decisions should move at machine speed: policy pre-approves them and
+  guardrails watch them. Authority grows in steps, and evidence is what earns each step.

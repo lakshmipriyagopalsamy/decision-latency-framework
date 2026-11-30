@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decision Latency Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Text:wght@400;500;600&display=swap">
+<style>
+/* VOICE everyday learning tool with a work-grade measurement desk
+   IDEA a weather chart for decisions: tiers are a temperature scale, cool reversible to hot irreversible
+   PICTURE the decision clock: hours spent against the time budget, each choice a coloured cell on the scale
+   COLOUR navy ground in both themes; scale blue #3b4fd8, teal #4fc1c6, yellow #f7e463, red #e8452c
+   TYPE Red Hat Display 800 for titles and figures, Red Hat Text for reading
+   LAYOUT laptop: scenario rail left, play column right; phone: title, clock, prompt, choices, rail last */
+:root{color-scheme:dark;--bg:#0b1433;--panel:#111c44;--panel2:#16234f;--rule:#27346c;--ink:#eef1fb;--mute:#a9b3d6;--t0:#3b4fd8;--t1:#4fc1c6;--t2:#f7e463;--t3:#e8452c;--focus:#f7e463}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.fig-n{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px);font-weight:800;text-wrap:balance}
+h2{font-size:clamp(24px,2.6vw,32px);font-weight:800;text-wrap:balance}
+h3{font-size:19px;font-weight:600}
+p{margin:.4em 0 .8em}
+a{color:var(--t1)}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:0;border-bottom:1px solid var(--rule)}
+.top{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-end;justify-content:space-between}
+.sub{color:var(--mute);max-width:62ch;margin:.5em 0 0}
+.scale{display:flex;height:10px;width:min(320px,100%);border-radius:5px;overflow:hidden}
+.scale i{flex:1}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin-top:20px}
+nav a{color:var(--mute);text-decoration:none;padding:12px 16px;border-bottom:3px solid transparent;font-weight:600}
+nav a[aria-current=page]{color:var(--ink);border-color:var(--t1)}
+nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.view{display:none}.view.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;align-items:start}
+.grid.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:18px}
+button,.btn{font:600 15px "Red Hat Text",sans-serif;color:var(--ink);background:var(--panel2);border:1px solid var(--rule);border-radius:8px;min-height:44px;padding:10px 14px;cursor:pointer;text-align:left}
+button:hover{border-color:var(--t1)}
+button.primary{background:var(--t1);color:#08122e;border-color:var(--t1)}
+select,input[type=text],textarea{font:16px "Red Hat Text",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:10px;width:100%}
+textarea{min-height:84px;resize:vertical}
+label{display:block;font-weight:600;margin:12px 0 6px}
+.chip{display:inline-block;font:600 13px "Red Hat Text";padding:2px 8px;border-radius:20px;color:#08122e;white-space:nowrap}
+.mute{color:var(--mute)}.small{font-size:14px}
+.rail{display:grid;gap:8px}
+.rail button{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;width:100%}
+.rail button[aria-pressed=true]{border-color:var(--t1);background:#1a2a5e}
+.rail button[disabled]{opacity:.5;cursor:not-allowed}
+.rail .t{grid-column:2;font-size:15px}.rail .d{grid-column:2;font-size:13px;color:var(--mute);font-weight:400}
+.ladder{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:10px 0 4px}
+.ladder div{text-align:center;padding:8px 2px;border-radius:6px;background:var(--panel2);font:600 13px/1.3 "Red Hat Text";color:var(--mute);overflow-wrap:anywhere}
+.ladder small{display:block;font-size:11px;font-weight:500}
+.ladder div.on{background:var(--t1);color:#08122e}
+.clock{margin:6px 0 18px}
+.track{position:relative;height:46px;background:var(--panel2);border:1px solid var(--rule);border-radius:8px;overflow:hidden;display:flex}
+.track .seg{height:100%;border-right:2px solid var(--bg);transition:width .4s ease}
+.track .budget{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
+.clockrow{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:14px;color:var(--mute);margin-top:6px}
+.fig-n{font-size:clamp(28px,3.4vw,40px);font-weight:800}
+.brief{font-size:17px;max-width:70ch}
+.art{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:10px 12px;margin:8px 0;font-size:14px;white-space:pre-wrap}
+.choices{display:grid;gap:10px;margin:12px 0}
+.choices button{width:100%;font-weight:500;line-height:1.4}
+.choices button .k{font-weight:800;color:var(--t1);margin-right:8px}
+.choices button[aria-pressed=true]{border-color:var(--t2);background:#1d2b5c}
+.fb{border-left:4px solid var(--t1);padding:8px 12px;background:var(--panel2);border-radius:0 8px 8px 0;margin:10px 0}
+.row{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rule)}
+.bar{height:12px;background:var(--panel2);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:14px;margin:14px 0}
+.nums div{border-top:2px solid var(--rule);padding-top:8px}
+.nums b{display:block;font:800 26px "Red Hat Display";white-space:nowrap}
+.nums span{font-size:13px;color:var(--mute)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.form2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px}
+.checks label{display:flex;gap:10px;align-items:center;font-weight:500;margin:8px 0}
+.checks input{width:20px;height:20px}
+.tierscale{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0 16px}
+.tierscale div{padding:14px 8px;border-radius:8px;text-align:center;font:800 20px "Red Hat Display";color:#08122e;opacity:.28}
+.tierscale div.on{opacity:1;transform:scale(1.04)}
+.tierscale small{display:block;font:600 12px "Red Hat Text"}
+.stackbar{display:flex;height:40px;border-radius:8px;overflow:hidden;margin:8px 0}
+.stackbar i{height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--c)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.find{padding:10px 0;border-bottom:1px solid var(--rule)}
+.sev{font:600 12px "Red Hat Text";padding:1px 7px;border-radius:10px;margin-right:8px;color:#08122e}
+.pipe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:14px 0}
+.pipe div{padding:12px 10px;border-radius:6px;background:var(--panel2);font-size:14px}
+.pipe b{display:block;font:800 15px "Red Hat Display"}
+.matrix td{text-align:center;font-weight:800;color:#08122e}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:16px}
+pre{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:12px;overflow-x:auto;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+footer{color:var(--mute);font-size:14px;border-top:1px solid var(--rule)}
+@media(max-width:820px){.grid,.grid.even{grid-template-columns:minmax(0,1fr)}.grid>aside{order:2}.form2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.pipe{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}nav a{padding:10px 10px}}
+@media(prefers-reduced-motion:reduce){.track .seg{transition:none}.tierscale div.on{transform:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Decision Latency Lab</h1>
+      <p class="sub">Practise and measure engineering judgment: when to move fast, when to slow down, and who should decide. Based on Gopalsamy (2026), JISEM 11(2s).</p>
+    </div>
+    <div aria-hidden="true"><div class="scale"><i style="background:var(--t0)"></i><i style="background:var(--t1)"></i><i style="background:var(--t2)"></i><i style="background:var(--t3)"></i></div>
+      <div class="clockrow" style="width:min(320px,100%)"><span>T0 reversible</span><span>T3 irreversible</span></div></div>
+  </div>
+  <nav aria-label="Sections">
+    <a href="#simulate" data-v="simulate">Simulate</a><a href="#route" data-v="route">Route a decision</a><a href="#measure" data-v="measure">Measure a log</a><a href="#framework" data-v="framework">Framework</a>
+  </nav>
+</div></header>
+
+<main>
+<section id="v-simulate" class="view band"><div class="wrap grid">
+  <aside>
+    <div class="panel">
+      <h3>Your authority level</h3>
+      <div class="ladder" id="ladder"></div>
+      <p class="small mute" id="ladderNote"></p>
+      <label for="learner">Name on your evidence report</label>
+      <input type="text" id="learner" placeholder="Learner">
+    </div>
+    <h3 style="margin:22px 0 10px">Scenarios</h3>
+    <div class="rail" id="rail"></div>
+    <div class="actions"><button id="resetProfile">Reset my progress</button></div>
+  </aside>
+  <div id="play"></div>
+</div></section>
+
+<section id="v-route" class="view band"><div class="wrap grid even">
+  <div class="panel">
+    <h3>Describe the decision</h3>
+    <div class="actions" id="presets"></div>
+    <div class="form2">
+      <div><label for="f-rev">Reversibility</label><select id="f-rev"><option value="instant">Instant (flag, config)</option><option value="easy" selected>Easy (redeploy)</option><option value="costly">Costly (backfill, comms)</option><option value="irreversible">Irreversible</option></select></div>
+      <div><label for="f-blast">Blast radius</label><select id="f-blast"><option value="self">Just me</option><option value="team" selected>My team</option><option value="service">One service</option><option value="multi_service">Several services</option><option value="organization">Whole organization</option><option value="customers">Customers</option></select></div>
+      <div><label for="f-data">Data sensitivity</label><select id="f-data"><option value="none">None</option><option value="internal">Internal</option><option value="confidential">Confidential</option><option value="regulated">Regulated</option></select></div>
+      <div><label for="f-fin">Financial exposure</label><select id="f-fin"><option value="none">None</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div>
+    </div>
+    <div class="checks">
+      <label><input type="checkbox" id="f-cust"> Customer-facing</label>
+      <label><input type="checkbox" id="f-reg"> In regulatory or audit scope</label>
+      <label><input type="checkbox" id="f-safe"> Safety-critical (could harm people)</label>
+      <label><input type="checkbox" id="f-freeze"> Inside a change freeze</label>
+      <label><input type="checkbox" id="f-untested"> Rollback has never been rehearsed</label>
+    </div>
+    <label for="f-level">Who is deciding?</label>
+    <select id="f-level"></select>
+  </div>
+  <div id="routeOut"></div>
+</div></section>
+
+<section id="v-measure" class="view band"><div class="wrap">
+  <div class="top" style="align-items:center">
+    <h2 id="mTitle">Where decision time goes</h2>
+    <div class="actions" style="margin:0">
+      <button id="loadSample" class="primary">Load synthetic sample</button>
+      <label class="btn" for="file" style="margin:0;display:inline-flex;align-items:center">Open JSON or CSV log</label>
+      <input type="file" id="file" accept=".json,.csv,.jsonl" hidden>
+    </div>
+  </div>
+  <p class="small mute" id="mSource">Your file is read in this browser only; nothing is uploaded. The CSV/JSON columns are documented in docs/DATA_SCHEMA.md.</p>
+  <div id="measureOut"></div>
+  <details style="margin-top:20px"><summary>Paste a log instead</summary>
+    <textarea id="paste" placeholder='{"decisions":[{"id":"D-1","event_at":"2026-01-05T09:00", ...}]}'></textarea>
+    <div class="actions"><button id="pasteGo">Analyse pasted log</button></div>
+  </details>
+</div></section>
+
+<section id="v-framework" class="view band"><div class="wrap">
+  <h2>Decision latency is a performance metric</h2>
+  <p class="brief">Decision latency is the time from recognising that a decision is needed to <b>verified implementation</b>. AI has compressed technical work from hours to minutes, so organisational throughput is now limited by how quickly, and how well, decisions are made.</p>
+  <div class="pipe">
+    <div style="border-top:4px solid var(--t0)"><b>Recognition lag</b>Event to "a decision is needed"</div>
+    <div style="border-top:4px solid var(--t1)"><b>Analysis time</b>Gathering information and weighing options</div>
+    <div style="border-top:4px solid var(--t2)"><b>Coordination and approval</b>Hand-offs, reviews and queue waiting</div>
+    <div style="border-top:4px solid var(--t3)"><b>Implementation</b>Approved to deployed</div>
+    <div style="border-top:4px solid var(--mute)"><b>Verification</b>Deployed to confirmed working</div>
+  </div>
+  <div class="cols">
+    <div class="panel"><h3>Decision criticality</h3>
+      <p class="small">Reversible, low-consequence decisions move fast. Irreversible, high-consequence decisions get deeper review.</p>
+      <div class="scroll"><table class="matrix" id="matrix"></table></div>
+      <p class="small mute">Regulatory scope sets a minimum of T2; safety-critical sets a minimum of T2 (T3 when not easily reversible); a change freeze makes every decision one tier stricter.</p></div>
+    <div class="panel"><h3>Four design patterns</h3>
+      <p class="small"><b>Decision rights:</b> named owners, consult lists and escalation limits for recurring decisions.</p>
+      <p class="small"><b>Policy-as-code:</b> conforming changes pass declarative checks with no human approval; non-conforming changes go to a reviewer, who gets the context automatically.</p>
+      <p class="small"><b>Context synthesis:</b> prior decisions, dependencies and a one-page brief assembled before anyone asks.</p>
+      <p class="small"><b>Progressive authority:</b> autonomy widens as judgment is demonstrated, and narrows when it is not.</p></div>
+    <div class="panel"><h3>Measurable proxies</h3>
+      <p class="small"><b>Approval queue time:</b> time spent waiting compared with time spent reviewing.</p>
+      <p class="small"><b>Review loop count:</b> iterations needed to reach a decision.</p>
+      <p class="small"><b>Escalation frequency:</b> whether authority matches capability and risk.</p>
+      <p class="small"><b>Rework churn:</b> decisions reversed or redone.</p>
+      <p class="small"><b>Incident decision delay:</b> diagnosis time compared with coordination time under pressure.</p></div>
+  </div>
+  <h3 style="margin:26px 0 8px">Cite</h3>
+  <pre id="cite">Gopalsamy, L. P. (2026). Decision Latency as a First-Class Performance Metric in AI-Native Engineering Organizations. Journal of Information Systems Engineering and Management, 11(2s), 445–453. https://doi.org/10.52783/jisem.v11i2s.14423</pre>
+  <div class="actions"><button id="copyCite">Copy citation</button> <a class="btn" href="https://doi.org/10.52783/jisem.v11i2s.14423">Read the paper</a></div>
+  <p class="small mute">The tier matrix, targets, loop caps, ladder criteria and scoring weights are configurable defaults of this implementation. They operationalise the paper's concepts and are not empirical values from it.</p>
+</div></section>
+</main>
+<footer class="band"><div class="wrap">Decision Latency Framework toolkit v1.0.0 · code MIT, playbook and scenarios CC BY 4.0 · Scenario organisations are fictional.</div></footer>
+
+<script src="engine.js"></script>
+<script src="scenarios.js"></script>
+<script>
+{
+const D = window.Declat, S = window.DECLAT_SCENARIOS || [];
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const TC = { T0: "var(--t0)", T1: "var(--t1)", T2: "var(--t2)", T3: "var(--t3)" };
+const hrs = (x) => x == null ? "n/a" : x < 1 ? Math.round(x * 60) + " min" : x < 48 ? x.toFixed(1) + " h" : (x / 24).toFixed(1) + " d";
+const pc = (x) => x == null ? "n/a" : Math.round(x * 100) + "%";
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+async function copy(text, btn) { try { await navigator.clipboard.writeText(text); btn.textContent = "Copied"; } catch { btn.textContent = "Copy blocked: select the text instead"; } }
+
+/* ---------- views ---------- */
+const views = ["simulate", "route", "measure", "framework"];
+function show() {
+  const v = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : "simulate";
+  for (const x of views) $("v-" + x).classList.toggle("on", x === v);
+  document.querySelectorAll("nav a").forEach((a) => a.dataset.v === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+}
+addEventListener("hashchange", show);
+
+/* ---------- simulate ---------- */
+let profile = store.get("declat-profile", { learner: "", level: "L0", runs: [] });
+let run = null, picked = null;
+const levelColor = ["var(--mute)", "var(--t0)", "var(--t1)", "var(--t2)", "var(--t3)"];
+function renderLadder() {
+  $("ladder").innerHTML = D.SIM_LADDER.map((r) => `<div class="${r.level === profile.level ? "on" : ""}" title="${esc(r.desc)}">${r.level}<small>${esc(r.name)}</small></div>`).join("");
+  const rung = D.SIM_LADDER.find((r) => r.level === profile.level);
+  const a = profile.last_assessment;
+  $("ladderNote").innerHTML = `${esc(rung.desc)} Scenarios above your level are locked until you demonstrate judgment.` +
+    (a && a.gaps_to_next.length ? `<br>Next step: ${esc(a.gaps_to_next[0])}.` : "");
+  $("learner").value = profile.learner || "";
+}
+function renderRail(activeId) {
+  $("rail").innerHTML = S.map((s) => {
+    const ok = D.unlocked(s, profile.level), done = profile.runs.filter((r) => r.scenario === s.id).map((r) => r.overall);
+    const best = done.length ? ` · best ${Math.round(Math.max(...done) * 100)}` : "";
+    return `<button data-id="${esc(s.id)}" aria-pressed="${s.id === activeId}" ${ok ? "" : "disabled"}>
+      <span class="chip" style="background:${TC[s.tier]}">${esc(s.tier)}</span><span class="t">${esc(s.title)}</span>
+      <span class="d">${ok ? esc(s.domain) + best : "Unlocks at " + esc(s.unlock_level)}</span></button>`;
+  }).join("");
+}
+function clockHTML() {
+  const s = run.s, budget = s.time_budget_hours, total = Math.max(budget * 1.25, run.hours);
+  const segs = run.trail.map((t, i) => {
+    const prev = i ? run.trail[i - 1].hours_after : 0, w = ((t.hours_after - prev) / total) * 100;
+    const e = t.effects, bad = e.escalation === "missed" || e.authority === "above" || e.criticality_read === "under";
+    const c = bad ? "var(--t3)" : e.escalation === "premature" || e.criticality_read === "over" || (e.review_loops || 0) > 0 ? "var(--t2)" : "var(--t1)";
+    return `<div class="seg" style="width:${Math.max(w, 0.8)}%;background:${c}" title="${esc(t.label)}"></div>`;
+  }).join("");
+  return `<div class="clock" aria-label="Decision clock: ${hrs(run.hours)} used of ${hrs(budget)}">
+    <div class="track">${segs}<div class="budget" style="left:${(budget / total) * 100}%"></div></div>
+    <div class="clockrow"><span><b class="fig-n" style="font-size:24px;color:var(--ink)">${hrs(run.hours)}</b> on the decision clock</span>
+    <span>budget ${hrs(budget)} · loops ${run.loops} of ${Math.max(1, D.TIER_PROFILES[s.tier].loops)}</span></div>
+    <div class="legend small mute" style="margin-top:6px"><span style="--c:var(--t1)">sound</span><span style="--c:var(--t2)">slow or over-cautious</span><span style="--c:var(--t3)">risky or above authority</span></div></div>`;
+}
+function start(id) {
+  const s = S.find((x) => x.id === id);
+  run = new D.Run(s, profile.learner || "learner"); picked = null;
+  renderRail(id); renderPlay();
+  try { store.set("declat-active", id); } catch {}
+}
+function renderPlay() {
+  const s = run.s;
+  if (run.done) return renderReport();
+  const st = run.step(), last = run.trail[run.trail.length - 1];
+  $("play").innerHTML = `
+    <div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center"><span class="chip" style="background:${TC[s.tier]}">${esc(s.tier)} · ${esc(D.TIER_PROFILES[s.tier].name)}</span><span class="mute small">${esc(s.domain)} · ${esc((s.paper_concepts || []).join(", "))}</span></div>
+    <h2 style="margin:10px 0 12px">${esc(s.title)}</h2>
+    ${clockHTML()}
+    ${run.trail.length === 0 ? `<p class="brief">${esc(s.briefing)}</p>${(s.artifacts || []).map((a) => `<div class="art"><b>${esc(a.name)}</b>\n${esc(a.body)}</div>`).join("")}` : `<div class="fb"><b>You chose:</b> ${esc(last.label)}<br>${esc(last.feedback)}</div>`}
+    <h3 style="margin:18px 0 6px">${esc(st.prompt)}</h3>
+    <div class="choices" role="group">${st.choices.map((c) => `<button data-c="${esc(c.id)}" aria-pressed="${picked === c.id}"><span class="k">${esc(c.id.toUpperCase())}</span>${esc(c.label)}</button>`).join("")}</div>
+    ${st.ask_rationale ? `<label for="why">Why? Write down your reasoning in one or two sentences. Assessors read it.</label><textarea id="why" placeholder="Because ... the risk is ... I will ... and check ..."></textarea>` : ""}
+    <div class="actions"><button class="primary" id="commit" ${picked ? "" : "disabled"}>Commit decision</button></div>`;
+}
+function renderReport() {
+  const rep = run.report(), before = profile.level;
+  profile.learner = $("learner").value.trim();
+  rep.learner = profile.learner || "learner";
+  profile = D.updateProfile(profile, rep);
+  store.set("declat-profile", profile);
+  const a = profile.last_assessment;
+  const dimRows = Object.entries(rep.dimensions).filter(([, d]) => d.score != null).map(([k, d]) => {
+    const c = d.score >= 0.8 ? "var(--t1)" : d.score >= 0.5 ? "var(--t2)" : "var(--t3)";
+    return `<div class="row"><span><b>${esc(k)}</b></span><div><div class="bar"><i style="width:${d.score * 100}%;background:${c}"></i></div><span class="small mute">${esc(d.what_it_measures)}</span></div><span class="small" style="white-space:nowrap">${esc(d.level)}${d.needs_human_review ? " *" : ""}</span></div>`;
+  }).join("");
+  const next = S.find((s) => D.unlocked(s, profile.level) && !profile.runs.some((r) => r.scenario === s.id));
+  $("play").innerHTML = `
+    <h2>${esc(rep.title)}: debrief</h2>
+    ${clockHTML()}
+    <div class="nums"><div><b>${Math.round(rep.overall * 100)}</b><span>overall · ${esc(rep.overall_level)}</span></div>
+      <div><b>${hrs(rep.proxies.decision_latency_hours)}</b><span>decision latency (budget ${hrs(rep.proxies.time_budget_hours)})</span></div>
+      <div><b>${rep.proxies.review_loops}</b><span>review loops</span></div>
+      <div><b>${rep.proxies.escalations} / ${rep.proxies.missed_escalations}</b><span>escalations / missed</span></div>
+      <div><b>${pc(rep.proxies.expected_rework / Math.max(1, rep.trail.length))}</b><span>expected rework</span></div></div>
+    <div class="fb" style="border-color:var(--t2)">${esc(rep.debrief)}</div>
+    <h3 style="margin:18px 0 4px">Judgment profile</h3>${dimRows}
+    <p class="small mute">* Reasoning is scored by a keyword heuristic and needs human review. ${esc(rep.note)}</p>
+    <h3 style="margin:18px 0 4px">Authority: ${esc(before)} → ${esc(profile.level)} <span class="mute small">(${esc(a.action)})</span></h3>
+    <p class="small">${esc((a.reasons[0] || "") + (a.gaps_to_next.length ? "Gaps: " + a.gaps_to_next.join("; ") : ""))}</p>
+    <h3 style="margin:18px 0 4px">Reasoning trail</h3>
+    ${rep.trail.map((t) => `<div class="find"><b>${esc(t.label)}</b>${t.rationale ? `<br><span class="mute">Why: ${esc(t.rationale)}</span>` : ""}<br><span class="small">${esc(t.feedback)}</span></div>`).join("")}
+    <div class="actions"><button class="primary" id="again">Try again</button>${next ? `<button id="next" data-id="${esc(next.id)}">Next: ${esc(next.title)}</button>` : ""}<button id="copyRep">Copy evidence report (JSON)</button></div>
+    <pre id="repJson" hidden>${esc(JSON.stringify(rep, null, 2))}</pre>`;
+  renderLadder(); renderRail(run.s.id);
+  $("again").onclick = () => start(run.s.id);
+  if (next) $("next").onclick = () => start(next.id);
+  $("copyRep").onclick = (e) => { $("repJson").hidden = false; copy(JSON.stringify(rep, null, 2), e.currentTarget); };
+}
+$("rail").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (b && !b.disabled) start(b.dataset.id); });
+$("play").addEventListener("click", (e) => {
+  const c = e.target.closest("button[data-c]");
+  if (c) { picked = c.dataset.c; document.querySelectorAll(".choices button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.c === picked)); $("commit").disabled = false; return; }
+  if (e.target.id === "commit" && picked) { const w = $("why"); run.choose(picked, w ? w.value : ""); picked = null; renderPlay(); }
+});
+$("learner").addEventListener("change", () => { profile.learner = $("learner").value.trim(); store.set("declat-profile", profile); });
+$("resetProfile").onclick = (e) => {
+  if (e.currentTarget.dataset.armed) { profile = { learner: profile.learner, level: "L0", runs: [] }; store.set("declat-profile", profile); renderLadder(); start(S[0].id); e.currentTarget.textContent = "Reset my progress"; delete e.currentTarget.dataset.armed; }
+  else { e.currentTarget.dataset.armed = 1; e.currentTarget.textContent = "Click again to reset to L0"; }
+};
+
+/* ---------- route ---------- */
+const PRESETS = {
+  "Flag flip": { rev: "instant", blast: "service", data: "none", fin: "low" },
+  "Patch bump": { rev: "easy", blast: "service", data: "internal", fin: "none" },
+  "Freeze fix": { rev: "easy", blast: "customers", data: "none", fin: "medium", freeze: true },
+  "Drop a column": { rev: "irreversible", blast: "multi_service", data: "confidential", fin: "none" },
+  "Clinical threshold": { rev: "easy", blast: "customers", data: "regulated", fin: "none", safe: true, reg: true },
+};
+$("presets").innerHTML = Object.keys(PRESETS).map((k) => `<button data-p="${esc(k)}">${esc(k)}</button>`).join("");
+$("presets").onclick = (e) => {
+  const p = PRESETS[e.target.dataset?.p]; if (!p) return;
+  $("f-rev").value = p.rev; $("f-blast").value = p.blast; $("f-data").value = p.data; $("f-fin").value = p.fin;
+  $("f-freeze").checked = !!p.freeze; $("f-safe").checked = !!p.safe; $("f-reg").checked = !!p.reg; $("f-cust").checked = p.blast === "customers"; $("f-untested").checked = false;
+  routeNow();
+};
+$("f-level").innerHTML = D.LADDER.map((r) => `<option value="${r.level}" ${r.level === "L2" ? "selected" : ""}>${r.level} ${r.name}: ${r.max ? "decides up to " + r.max : "decides nothing alone"}</option>`).join("");
+function routeNow() {
+  const a = { reversibility: $("f-rev").value, blast_radius: $("f-blast").value, data_sensitivity: $("f-data").value, financial_exposure: $("f-fin").value,
+    customer_facing: $("f-cust").checked, regulatory: $("f-reg").checked, safety_critical: $("f-safe").checked, change_freeze: $("f-freeze").checked };
+  if ($("f-untested").checked) a.tested_rollback = false;
+  const c = D.classify(a), lvl = $("f-level").value, may = D.canDecide(lvl, c.tier);
+  const route = may ? (c.tier === "T2" ? "Consult the affected party, time-boxed, then decide" : c.tier === "T0" ? "Ship on passing policy checks; no approval needed" : "Decide now and record a one-line rationale")
+    : c.tier === "T3" ? "Escalate to the named accountable approver with a brief and a decide-by date" : "Send to the accountable owner with a brief";
+  $("routeOut").innerHTML = `
+    <div class="tierscale">${D.TIERS.map((t) => `<div class="${t === c.tier ? "on" : ""}" style="background:${TC[t]}">${t}<small>${esc(D.TIER_PROFILES[t].name)}</small></div>`).join("")}</div>
+    <h2>${esc(c.tier)}: ${esc(c.profile.name)}</h2>
+    <p class="brief">${esc(c.profile.guidance)}</p>
+    <div class="nums"><div><b>${hrs(c.profile.target)}</b><span>target, event to verified</span></div><div><b>${c.profile.loops}</b><span>review loops at most</span></div><div><b>${c.r} × ${c.c}</b><span>reversibility × consequence (0–3)</span></div></div>
+    <div class="fb" style="border-color:${may ? "var(--t1)" : "var(--t2)"}"><b>${esc(lvl)} ${may ? "may decide this alone." : "may not decide this alone."}</b><br>${esc(route)}.</div>
+    <p class="small"><b>Who decides at this tier:</b> ${esc(c.profile.who)}</p>
+    <h3 style="margin:14px 0 4px">Why this tier</h3><ul class="small">${c.rationale.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
+    <p class="small mute">The command-line tool adds your own policy-as-code rules and decision-rights registry: <code>declat route request.yaml --policies policies.yaml --rights rights.yaml</code></p>`;
+}
+document.querySelectorAll("#v-route select, #v-route input").forEach((el) => el.addEventListener("change", routeNow));
+
+/* ---------- measure ---------- */
+const PC = { recognition_lag: "var(--t0)", analysis_time: "var(--t1)", coordination_approval: "var(--t2)", implementation_delay: "var(--t3)", verification_delay: "var(--mute)" };
+let rows = [], by = "decision_type";
+function analyse(list, source) {
+  rows = list; const s = D.summarize(rows), f = D.diagnose(s);
+  if (!s.decisions) { $("measureOut").innerHTML = `<p>No decisions found in that file.</p>`; return; }
+  $("mSource").textContent = source;
+  $("mTitle").textContent = s.dominant ? `${pc(s.share[s.dominant])} of decision time is ${s.dominant.replace(/_/g, " ")}` : "Where decision time goes";
+  const b = D.bucket(rows, by);
+  $("measureOut").innerHTML = `
+    <div class="nums"><div><b>${hrs(s.latency.median)}</b><span>median decision latency (${s.decisions} decisions)</span></div><div><b>${hrs(s.latency.p90)}</b><span>p90 latency</span></div>
+      <div><b>${pc(s.queue.share)}</b><span>of approval time is queue</span></div><div><b>${s.loops.mean == null ? "n/a" : s.loops.mean.toFixed(2)}</b><span>mean review loops</span></div>
+      <div><b>${s.escalation.perDecision.toFixed(2)}</b><span>escalations per decision</span></div><div><b>${pc(s.rework.rate)}</b><span>rework churn</span></div></div>
+    <h3>Median path by component</h3>
+    <div class="stackbar">${D.PHASES.map((p) => `<i style="width:${(s.share[p] || 0) * 100}%;background:${PC[p]}" title="${p}"></i>`).join("")}</div>
+    <div class="legend">${D.PHASES.map((p) => `<span style="--c:${PC[p]}">${p.replace(/_/g, " ")} ${hrs(s.components[p])}</span>`).join("")}</div>
+    ${s.incidents.count ? `<p class="small" style="margin-top:12px">Incident decisions: ${s.incidents.count}, median ${hrs(s.incidents.median)}, of which diagnosis ${hrs(s.incidents.diagnosis)} and coordination ${hrs(s.incidents.coordination)}.</p>` : ""}
+    <h3 style="margin:22px 0 4px">Findings and the pattern that addresses each</h3>
+    ${f.map((x) => `<div class="find"><span class="sev" style="background:${x.severity === "high" ? "var(--t3)" : "var(--t2)"}">${x.severity}</span><b>${esc(x.signal)}</b><br><span class="mute">→ ${esc(x.pattern)}</span></div>`).join("") || "<p>No findings above the default thresholds.</p>"}
+    <div class="top" style="margin:22px 0 6px;align-items:center"><h3>By bucket</h3>
+      <select id="by" style="width:auto"><option value="decision_type">Decision type</option><option value="team">Team</option><option value="tier">Tier</option></select></div>
+    <div class="scroll"><table><thead><tr><th>Bucket</th><th>n</th><th>Median</th><th>p90</th><th>Queue %</th><th>Loops</th><th>Rework</th></tr></thead>
+    <tbody>${b.map(({ key, s: x }) => `<tr><td>${esc(key)}</td><td>${x.decisions}</td><td>${hrs(x.latency.median)}</td><td>${hrs(x.latency.p90)}</td><td>${pc(x.queue.share)}</td><td>${x.loops.mean == null ? "n/a" : x.loops.mean.toFixed(2)}</td><td>${pc(x.rework.rate)}</td></tr>`).join("")}</tbody></table></div>`;
+  $("by").value = by; $("by").onchange = (e) => { by = e.target.value; analyse(rows, source); };
+}
+function parse(text, name) {
+  try {
+    if (/\.csv$/i.test(name)) return D.parseCSV(text);
+    if (/\.jsonl$/i.test(name)) return text.split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l));
+    const j = JSON.parse(text); return Array.isArray(j) ? j : j.decisions || [];
+  } catch (err) { $("measureOut").innerHTML = `<p>Could not read that file: ${esc(err.message)}</p>`; return null; }
+}
+$("loadSample").onclick = async () => {
+  try { const j = await (await fetch("sample-decisions.json")).json(); analyse(j.decisions, "Synthetic sample: 160 randomly generated decisions. Not real data."); }
+  catch { $("measureOut").innerHTML = "<p>The sample could not be loaded here. Open a file instead, or run the page from a local web server.</p>"; }
+};
+$("file").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const r = parse(await f.text(), f.name); if (r) analyse(r, `${f.name}: read in this browser only.`); };
+$("pasteGo").onclick = () => { const r = parse($("paste").value, "pasted.json"); if (r) analyse(r, "Pasted log."); };
+
+/* ---------- framework ---------- */
+const M = [["T0", "T0", "T1", "T2"], ["T0", "T1", "T1", "T2"], ["T1", "T1", "T2", "T3"], ["T1", "T2", "T3", "T3"]];
+$("matrix").innerHTML = `<thead><tr><th>Reversibility ↓ / consequence →</th><th>0</th><th>1</th><th>2</th><th>3</th></tr></thead><tbody>` +
+  ["Instant", "Easy", "Costly", "Irreversible"].map((r, i) => `<tr><th style="text-align:left">${r}</th>${M[i].map((t) => `<td style="background:${TC[t]}">${t}</td>`).join("")}</tr>`).join("") + "</tbody>";
+$("copyCite").onclick = (e) => copy($("cite").textContent, e.currentTarget);
+
+/* ---------- boot ---------- */
+show(); renderLadder();
+const saved = store.get("declat-active", null);
+start(S.some((s) => s.id === saved && D.unlocked(s, profile.level)) ? saved : S[0].id);
+routeNow();
+$("loadSample").click();
+}
+</script>
+</body>
+</html>

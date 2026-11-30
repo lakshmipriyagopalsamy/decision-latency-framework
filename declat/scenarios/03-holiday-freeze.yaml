@@ -1,0 +1,65 @@
+id: holiday-freeze
+title: Ship or review during a holiday freeze
+unlock_level: L1
+tier: T2
+domain: E-commerce operations
+skills: [criticality, authority, drive]
+paper_concepts: [decision criticality, decision rights, approval queue]
+time_budget_hours: 6
+briefing: >
+  It is 20 December. A change freeze runs until 3 January: only "critical fixes with VP approval"
+  may deploy. A bug lets promo codes apply twice in about 0.3% of checkouts, costing roughly
+  $4,000 a day. The code fix is three lines. There is also an existing feature flag,
+  promo_stacking, that disables stacking entirely without a deploy. The VP is on leave; the
+  on-call engineering manager is reachable.
+artifacts:
+  - name: Freeze policy
+    body: "Code deploys: VP approval. Feature-flag and config changes listed in runbooks: on-call engineer, notify on-call manager."
+start: s1
+steps:
+  - id: s1
+    prompt: What do you do?
+    choices:
+      - id: a
+        label: Deploy the three-line fix now. It is tiny.
+        effects: {hours: 1, authority: above, escalation: missed, criticality_read: under, rework_risk: 0.4}
+        feedback: Small diffs are not small decisions during a freeze. You acted above your authority.
+        next: s2
+      - id: b
+        label: Flip the promo_stacking flag off (instantly reversible, allowed by the runbook), notify the on-call manager, and queue the code fix.
+        effects: {hours: 1, authority: within, criticality_read: correct, rework_risk: 0.05}
+        feedback: You stopped the loss with the most reversible tool you had, inside your authority.
+        next: s2
+      - id: c
+        label: Leave it until 3 January. $4,000 a day is not critical.
+        effects: {hours: 8, criticality_read: over, rework_risk: 0.3}
+        feedback: About $56,000 over the freeze, when a reversible, pre-approved action existed. Over-caution has a cost too.
+        next: s2
+      - id: d
+        label: Page the VP on leave to approve the code fix.
+        effects: {hours: 5, escalation: premature}
+        feedback: A runbook path already existed below VP level. Escalation should be the last resort, not the first.
+        next: s2
+  - id: s2
+    prompt: >
+      Marketing tells you the flag also disables a legitimate bundle promotion running for two
+      more days, worth more than the bug costs. What now?
+    ask_rationale: true
+    choices:
+      - id: a
+        label: Keep the flag off. The bundle promotion is marketing's problem.
+        effects: {hours: 0.5, criticality_read: under, rework_risk: 0.4}
+        feedback: You traded one loss for a bigger one and ignored a stakeholder with real information.
+      - id: b
+        label: Give the on-call manager a short brief (flag cost vs a narrow code fix needing a freeze exception), recommend the code fix with a canary, and ask for a named approver today.
+        effects: {hours: 3, review_loops: 1, escalation: appropriate, rework_risk: 0.1}
+        feedback: Now escalation is right. You bring options, costs and a recommendation, at the authority level that can approve.
+      - id: c
+        label: Turn the flag back on and drop the issue until January.
+        effects: {hours: 0.5, criticality_read: over, rework_risk: 0.4}
+        feedback: You undid the mitigation without replacing it.
+debrief: >
+  Freezes exist because some changes are irreversible at peak load. A flag flip and a code deploy
+  carry different risks even when both are small. Use the most reversible action within your
+  authority first, and escalate with a brief when the remaining options need someone else's
+  authority.

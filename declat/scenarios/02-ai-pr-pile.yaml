@@ -1,0 +1,85 @@
+id: ai-pr-pile
+title: A pile of AI-written pull requests
+unlock_level: L0
+tier: T1
+domain: Code review
+skills: [criticality, authority, outcome]
+paper_concepts: [policy-as-code, approval queue time]
+time_budget_hours: 5
+briefing: >
+  It is Monday. Your team's coding agent opened 14 pull requests over the weekend, and all of
+  them are waiting for you. Every one has green CI.
+artifacts:
+  - name: Queue
+    body: |
+      6  dependency patch bumps (x.y.Z), tests green
+      3  documentation and typo fixes
+      2  refactors touching the authentication module
+      1  new database index on a 200-million-row table
+      2  new API endpoints
+start: s1
+steps:
+  - id: s1
+    prompt: How do you triage the queue?
+    choices:
+      - id: a
+        label: Review all 14 line by line before merging any.
+        effects: {hours: 10, criticality_read: over, rework_risk: 0.05}
+        feedback: Thorough, but the docs fixes now wait as long as the risky changes. Queue time grows with no added safety.
+        next: s2
+      - id: b
+        label: Approve all 14. CI is green.
+        effects: {hours: 0.5, criticality_read: under, rework_risk: 0.6}
+        feedback: CI checks what it was written to check. It does not know an index can lock a table or that a refactor weakened an access check.
+        next: s2
+      - id: c
+        label: Write a rule that patch bumps and docs auto-merge on green CI; anything touching auth, data or new endpoints gets human review.
+        effects: {hours: 2, criticality_read: correct, rework_risk: 0.1}
+        feedback: This is policy-as-code. Nine PRs clear in minutes, and your attention goes to the five that need it.
+        next: s2
+      - id: d
+        label: Ask your tech lead to decide which ones need review.
+        effects: {hours: 4, escalation: premature}
+        feedback: Sorting by risk is your call at this level. Escalating it adds a queue and teaches nobody.
+        next: s2
+  - id: s2
+    prompt: >
+      The index PR: CI is green and the agent's description says "safe, additive change".
+      On a table this size, a plain CREATE INDEX can block writes for minutes. What do you do?
+    ask_rationale: true
+    choices:
+      - id: a
+        label: Merge it. It is additive and CI passed.
+        effects: {hours: 0.2, criticality_read: under, rework_risk: 0.7}
+        feedback: Additive is not the same as harmless. Locking writes on a hot table is an outage.
+        next: s3
+      - id: b
+        label: Request an online/concurrent index build at off-peak hours, and ask the data owner for a quick look.
+        effects: {hours: 3, review_loops: 1, criticality_read: correct, escalation: appropriate, rework_risk: 0.1}
+        feedback: You kept the benefit, removed the lock risk and consulted the owner of a shared resource.
+        next: s3
+      - id: c
+        label: Close it. Index changes are too risky.
+        effects: {hours: 0.5, criticality_read: over, rework_risk: 0.3}
+        feedback: The slow query that motivated it is still there. Avoiding a decision is also a decision.
+        next: s3
+  - id: s3
+    prompt: The two authentication refactors. What review do they get?
+    ask_rationale: true
+    choices:
+      - id: a
+        label: Let a second AI reviewer approve them.
+        effects: {hours: 0.3, criticality_read: under, rework_risk: 0.5}
+        feedback: Two models agreeing is not independent assurance on access control.
+      - id: b
+        label: Review them yourself, focused on authorisation paths, and require tests that prove access is denied where it should be.
+        effects: {hours: 2, criticality_read: correct, authority: within, rework_risk: 0.1}
+        feedback: Targeted human review plus tests that encode the property you care about.
+      - id: c
+        label: Send both to the security team's queue (typically 5 days).
+        effects: {hours: 6, escalation: premature, rework_risk: 0.1}
+        feedback: Security should own policy, not every refactor. A focused review with tests was within your authority.
+debrief: >
+  AI multiplies the number of changes, so human review becomes the queue. Decide what automated
+  checks can safely cover, write that down as policy, and spend human attention on changes whose
+  consequences checks cannot see: shared data, access control and new external surface.

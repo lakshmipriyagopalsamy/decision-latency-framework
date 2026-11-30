@@ -1,0 +1,10 @@
+__pycache__/
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+*.profile.json
+me.json
+.DS_Store

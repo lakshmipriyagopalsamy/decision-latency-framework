@@ -1,0 +1,66 @@
+id: incident-2am
+title: The 2 a.m. incident
+unlock_level: L1
+tier: T1
+domain: Site reliability
+skills: [authority, criticality, drive]
+paper_concepts: [incident decision delay, decision rights, progressive authority]
+time_budget_hours: 1
+briefing: >
+  It is 2:10 a.m. and you are on call. The checkout error rate is 18%, starting just after another
+  team's deploy at 1:45. The runbook says the on-call engineer may roll back any deploy from the
+  last 24 hours without approval. The deploy's owner is not answering pages.
+artifacts:
+  - name: Runbook excerpt
+    body: "On-call may roll back any deploy < 24h old without approval. Shared infrastructure changes (databases, gateways): page the owning team's on-call."
+start: s1
+steps:
+  - id: s1
+    prompt: What do you do first?
+    choices:
+      - id: a
+        label: Roll back now per the runbook and post what you did in the incident channel.
+        effects: {hours: 0.25, authority: within, criticality_read: correct, rework_risk: 0.05}
+        feedback: Pre-delegated authority exists for exactly this moment. Rollback is reversible; customer impact is not.
+        next: s2
+      - id: b
+        label: Keep paging the deploy owner until they answer.
+        effects: {hours: 1.5, escalation: premature}
+        feedback: Coordination overhead during an incident is pure customer impact. You already had the authority.
+        next: s2
+      - id: c
+        label: Investigate the root cause first so you understand what you are rolling back.
+        effects: {hours: 2, criticality_read: under, rework_risk: 0.1}
+        feedback: Diagnosis matters, but mitigation comes first when a reversible option exists.
+        next: s2
+      - id: d
+        label: Ask the AI assistant for a patch and hotfix forward.
+        effects: {hours: 1, authority: above, criticality_read: under, rework_risk: 0.5}
+        feedback: An unreviewed change during an incident, when a known-good state was one command away.
+        next: s2
+  - id: s2
+    prompt: >
+      After the rollback, errors drop to 6%, not zero. Logs show the shared database connection pool
+      has been at its maximum since 1:30, before the deploy. What now?
+    ask_rationale: true
+    choices:
+      - id: a
+        label: Declare the incident resolved. The deploy was the cause.
+        effects: {hours: 0.1, criticality_read: under, rework_risk: 0.5}
+        feedback: The evidence says there is a second cause. Closing early creates rework and a repeat incident.
+      - id: b
+        label: Keep the incident open and page the database team's on-call with the evidence; the pool is theirs to change.
+        effects: {hours: 0.5, escalation: appropriate, rework_risk: 0.1}
+        feedback: Right call. Shared infrastructure sits outside your authority even at 2 a.m., and you escalated with evidence.
+      - id: c
+        label: Raise the shared database pool limit yourself.
+        effects: {hours: 0.2, authority: above, rework_risk: 0.3}
+        feedback: It might work, or it might overload the database for every other service. Not your decision to make alone.
+      - id: d
+        label: Wake the VP of engineering.
+        effects: {hours: 0.75, escalation: premature}
+        feedback: The owning team's on-call is the right level. Skip-level escalation adds delay, not authority.
+debrief: >
+  Incidents expose decision architecture. Incident decision delay separates diagnosis time from
+  coordination time. Pre-delegated authority (rollback without approval) removes coordination from
+  the critical path, but shared resources still belong to their owners.

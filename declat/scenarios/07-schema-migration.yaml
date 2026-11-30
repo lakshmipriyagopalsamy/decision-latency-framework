@@ -1,0 +1,55 @@
+id: schema-migration
+title: Dropping a column for good
+unlock_level: L2
+tier: T3
+domain: Data platform
+skills: [criticality, authority, outcome]
+paper_concepts: [irreversible decisions, decision rights, coordination overhead]
+time_budget_hours: 24
+briefing: >
+  To finish a migration, you want to drop the deprecated column legacy_address from the customers
+  table (40 million rows). The AI wrote the migration in one line. Some analytics jobs may still
+  read it. The only backups are 7-day snapshots.
+artifacts:
+  - name: Decision rights
+    body: "Schema changes: data platform (you). Deleting customer data: data governance approval required (T3)."
+start: s1
+steps:
+  - id: s1
+    prompt: How do you approach it?
+    choices:
+      - id: a
+        label: Run the migration in production tonight.
+        effects: {hours: 0.5, criticality_read: under, authority: above, rework_risk: 0.8}
+        feedback: Irreversible, with unknown readers and a short backup window. This was the riskiest possible path.
+      - id: b
+        label: Make it reversible first. Stop writes, hide or rename the column, watch query logs for readers for two weeks, and archive a copy. Drop it after that.
+        effects: {hours: 6, criticality_read: correct, rework_risk: 0.05}
+        feedback: You turned an irreversible change into a sequence of reversible steps.
+        next: s2
+      - id: c
+        label: Never drop it. Not worth the risk.
+        effects: {hours: 1, criticality_read: over, rework_risk: 0.2}
+        feedback: Keeping unneeded personal data is also a risk, and the migration stays unfinished.
+  - id: s2
+    prompt: >
+      Query logs show one quarterly finance report still reads the column. Finance analytics owns that
+      report. Deleting customer data needs data governance approval. What do you do?
+    ask_rationale: true
+    choices:
+      - id: a
+        label: Drop it. The report will get fixed when it breaks.
+        effects: {hours: 0.5, authority: above, escalation: missed, rework_risk: 0.6}
+        feedback: You skipped a required approval and pushed a failure onto another team.
+      - id: b
+        label: Send data governance a brief with the reader list, archive plan and a decide-by date, and help finance move their report.
+        effects: {hours: 8, review_loops: 1, escalation: appropriate, rework_risk: 0.05}
+        feedback: A proportionate T3 process. The right authority decides, with the context they need and a deadline.
+      - id: c
+        label: Form a cross-team working group to discuss it over the quarter.
+        effects: {hours: 120, review_loops: 3}
+        feedback: More coordination than the decision needs. Who decides, and by when?
+debrief: >
+  Irreversible, high-consequence decisions deserve deeper review, but deep review does not mean
+  open-ended review. Make the work reversible where you can, name the accountable approver, and give
+  them a brief and a deadline.

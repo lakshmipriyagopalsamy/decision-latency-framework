@@ -1,0 +1,46 @@
+# Example decision-rights registry, following the paper's illustration:
+# platform owns multi-service infrastructure, service teams own implementation
+# inside their interface, and an architecture board takes cross-cutting issues
+# outside the guardrails.
+fallback: general
+decision_types:
+  general:
+    owner: service-team
+    description: Anything not listed below
+    escalate_to: engineering-manager
+    escalate_at_tier: T3
+  service_implementation:
+    owner: service-team
+    description: Implementation details within the service's published interface
+    inform: [dependent-teams]
+    escalate_to: architecture-board
+    escalate_at_tier: T3
+  shared_infrastructure:
+    owner: platform-team
+    description: Infrastructure decisions affecting more than one service
+    consult: [affected-service-owners]
+    escalate_to: architecture-board
+    escalate_at_tier: T3
+    escalation_sla_hours: 48
+  data_schema:
+    owner: data-platform
+    description: Schema changes on shared data stores
+    consult: [known-readers]
+    escalate_to: data-governance
+    escalate_at_tier: T3
+  security_policy:
+    owner: security-team
+    description: Identity, secrets and access-policy changes
+    escalate_to: ciso-delegate
+    escalate_at_tier: T2
+  release:
+    owner: release-manager
+    description: Deploy timing, freezes and freeze exceptions
+    escalate_to: vp-engineering
+    escalate_at_tier: T3
+  incident_mitigation:
+    owner: on-call-engineer
+    description: Rollback and runbook actions during incidents (pre-delegated)
+    inform: [incident-channel]
+    escalate_to: incident-commander
+    escalate_at_tier: T3

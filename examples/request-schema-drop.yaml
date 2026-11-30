@@ -1,0 +1,19 @@
+title: Drop legacy_address column from customers table
+summary: Finish the address migration by removing the deprecated column (40M rows).
+decision_type: data_schema
+tags: [schema, customers, migration, pii]
+options:
+  - Drop now
+  - Hide column, watch readers for two weeks, archive, then drop
+  - Keep the column
+attributes:
+  reversibility: irreversible
+  blast_radius: multi_service
+  data_sensitivity: confidential
+  customer_facing: false
+change:
+  kind: schema_migration
+  destructive: true
+checks:
+  ci: pass
+  backup_verified: false

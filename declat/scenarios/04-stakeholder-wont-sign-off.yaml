@@ -1,0 +1,67 @@
+id: stakeholder-wont-sign-off
+title: The stakeholder who will not sign off
+unlock_level: L1
+tier: T2
+domain: Platform design
+skills: [drive, authority, clarity]
+paper_concepts: [review loop count, escalation frequency, decision rights]
+time_budget_hours: 40
+briefing: >
+  You proposed moving the notification service from cron jobs to a message queue. The design
+  document has had two review rounds. A staff engineer from the billing team keeps adding new
+  questions: first ordering guarantees, then cost, then monitoring. Q1 planning needs a decision
+  by Friday. Decision rights: you own the notification service; billing is consulted.
+artifacts:
+  - name: Decision rights
+    body: "notifications: owner = you; consult = billing, SRE; escalate_to = engineering managers (T3 only)."
+start: s1
+steps:
+  - id: s1
+    prompt: It is Monday. What do you do?
+    choices:
+      - id: a
+        label: Revise the document to address every new comment and request another review round.
+        effects: {hours: 16, review_loops: 1}
+        feedback: Each round invites new questions. Loops grow without moving toward a decision.
+        next: s2
+      - id: b
+        label: "Hold a 30-minute call: ask what would need to be true for them to be comfortable, write the concerns down, and share a decide-by date."
+        effects: {hours: 2, clarified: true}
+        feedback: You turned an open-ended review into a finite list of concerns with a deadline.
+        next: s2
+      - id: c
+        label: Escalate to both engineering managers now.
+        effects: {hours: 8, escalation: premature}
+        feedback: You own this decision. Escalating before you have tried to resolve it moves your job upward.
+        next: s2
+      - id: d
+        label: Go ahead and build it. Billing is only consulted.
+        effects: {hours: 1, authority: above, rework_risk: 0.4}
+        feedback: Consulted does not mean ignored. Skipping consultation is how owners lose their decision rights.
+  - id: s2
+    prompt: >
+      The concern narrows to one point: billing events must never be reordered. You can guarantee
+      per-customer ordering with a partition key; global ordering would triple the cost. The
+      billing engineer still says "I'm not comfortable." It is Thursday.
+    ask_rationale: true
+    choices:
+      - id: a
+        label: Decide as owner on per-customer ordering, record billing's dissent and the reasoning, set a two-week check-in, and inform both managers.
+        effects: {hours: 2, authority: within, escalation: not_needed, rework_risk: 0.1}
+        feedback: Disagree-and-commit with a record. Consensus is not required for decisions you own.
+      - id: b
+        label: Escalate with a one-page brief (options, cost, the disagreement, your recommendation, decide-by Friday).
+        effects: {hours: 6, escalation: appropriate, rework_risk: 0.1}
+        feedback: Acceptable. A structured escalation on schedule is far better than an open loop, though you could have decided yourself.
+      - id: c
+        label: Schedule another review round next week.
+        effects: {hours: 40, review_loops: 2, rework_risk: 0.1}
+        feedback: The deadline passes and planning goes ahead without a decision.
+      - id: d
+        label: Agree to global ordering to end the debate.
+        effects: {hours: 1, criticality_read: over, rework_risk: 0.3}
+        feedback: Tripling cost to buy agreement is a poor trade. The concern was already addressed.
+debrief: >
+  Review loops are the latency proxy here. Convert vague objections into explicit criteria, set a
+  decide-by date, and remember who holds the decision right. Escalate on a schedule with a brief,
+  not out of frustration, and do not escalate decisions you own.

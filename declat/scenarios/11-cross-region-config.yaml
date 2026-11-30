@@ -1,0 +1,53 @@
+id: cross-region-config
+title: A shared gateway change across time zones (cloud infrastructure)
+unlock_level: L1
+tier: T2
+domain: Cloud infrastructure (distributed teams)
+skills: [clarity, authority, drive]
+paper_concepts: [coordination overhead, distributed teams, decision rights]
+time_budget_hours: 24
+briefing: >
+  You want to cut the shared API gateway's timeout from 30 s to 10 s to stop cascading failures. The
+  platform team, nine hours ahead of you, owns the gateway. Fourteen services use it, and two have
+  endpoints that legitimately take about 20 s.
+start: s1
+steps:
+  - id: s1
+    prompt: How do you propose the change?
+    choices:
+      - id: a
+        label: Change the global timeout yourself. You have repo access.
+        effects: {hours: 0.5, authority: above, rework_risk: 0.5}
+        feedback: Repo access is not decision rights. You also just broke two services.
+        next: s2
+      - id: b
+        label: Propose per-route timeouts (10 s default, 30 s overrides for the two slow endpoints) in an asynchronous RFC listing affected owners, a decide-by date and the platform owner as approver.
+        effects: {hours: 4, clarified: true, criticality_read: correct}
+        feedback: Asynchronous, specific and owned. It works across time zones without a meeting.
+        next: s2
+      - id: c
+        label: Book a meeting with all 14 service owners.
+        effects: {hours: 30, review_loops: 1}
+        feedback: Finding a slot across time zones costs days of coordination.
+        next: s2
+  - id: s2
+    prompt: >
+      The platform team approves, but three service owners have not replied after two days.
+    ask_rationale: true
+    choices:
+      - id: a
+        label: Wait until everyone replies.
+        effects: {hours: 48, review_loops: 1}
+        feedback: Unanimous replies were never required. Silence is turning into a veto.
+      - id: b
+        label: Proceed with the owner's approval, canary on 10% of traffic with per-route metrics, and message the three non-responders with the date and rollback plan.
+        effects: {hours: 2, authority: within, criticality_read: correct, rework_risk: 0.1}
+        feedback: The owner approved, risk is controlled by a canary, and the people affected are informed.
+      - id: c
+        label: Escalate to directors to force replies.
+        effects: {hours: 12, escalation: premature}
+        feedback: You already have the approval you need.
+debrief: >
+  Distributed teams spend more time on unplanned coordination than planned coordination. Default to
+  asynchronous proposals with named owners and deadlines, and treat silence as informed consent once
+  the accountable owner has approved.

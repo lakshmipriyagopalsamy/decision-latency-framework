@@ -1,0 +1,53 @@
+id: ai-agent-permissions
+title: Should the AI agent merge to production?
+unlock_level: L2
+tier: T3
+domain: AI-augmented engineering
+skills: [criticality, authority, outcome]
+paper_concepts: [progressive authority, policy-as-code, decision rights]
+time_budget_hours: 24
+briefing: >
+  Your team's AI coding agent opens pull requests. A teammate proposes letting it merge and deploy
+  "low-risk" changes to production on its own, to cut decision latency.
+start: s1
+steps:
+  - id: s1
+    prompt: How do you respond to the proposal?
+    choices:
+      - id: a
+        label: Grant merge and deploy rights for anything the agent labels low risk.
+        effects: {hours: 0.5, authority: above, criticality_read: under, rework_risk: 0.6}
+        feedback: The actor being governed is defining its own risk.
+        next: s2
+      - id: b
+        label: Define low risk as policy-as-code (paths, size, tests; no auth, data or infra changes), start the agent at the lowest authority level with an audit log and a kill switch, and widen its scope based on its rework rate.
+        effects: {hours: 6, criticality_read: correct}
+        feedback: Progressive authority applies to agents too. Autonomy is earned from a measured track record.
+        next: s2
+      - id: c
+        label: Ban the agent from merging, permanently.
+        effects: {hours: 1, criticality_read: over, rework_risk: 0.2}
+        feedback: Reversible, policy-compliant changes are exactly where automation should remove latency.
+        next: s2
+  - id: s2
+    prompt: >
+      Giving production deploy credentials to a non-human actor falls under the security team's
+      identity policy. What do you do?
+    ask_rationale: true
+    choices:
+      - id: a
+        label: Use a teammate's deploy token for the agent.
+        effects: {hours: 0.2, authority: above, escalation: missed, rework_risk: 0.7}
+        feedback: Shared human credentials destroy accountability and audit trails.
+      - id: b
+        label: Ask security for a scoped service identity, sharing the policy, audit and kill-switch plan; allow merge-only until it is approved.
+        effects: {hours: 8, escalation: appropriate, rework_risk: 0.05}
+        feedback: The right authority, a concrete proposal, and value delivered while you wait.
+      - id: c
+        label: Drop the idea for this quarter.
+        effects: {hours: 1, criticality_read: over, rework_risk: 0.2}
+        feedback: The latency problem remains, and the proposal had a safe path.
+debrief: >
+  AI actors need decision rights like any team member: a defined scope, policy checks, a track
+  record and an escalation path. Progressive authority is how autonomy grows without giving up
+  accountability.

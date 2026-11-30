@@ -1,0 +1,61 @@
+# Example policy-as-code set. Facts are the decision request (see request-*.yaml)
+# plus `tier`, which the router adds after classification.
+default_effect: require_review
+rules:
+  - id: docs-only
+    description: Documentation-only changes ship on green CI
+    when:
+      all:
+        - {field: change.paths, op: all_match, value: "^(docs/|README)"}
+        - {field: checks.ci, op: eq, value: pass}
+    effect: allow
+
+  - id: security-patch-bump
+    description: Patch-level dependency updates with passing tests merge automatically
+    when:
+      all:
+        - {field: change.kind, op: eq, value: dependency_bump}
+        - {field: change.semver, op: eq, value: patch}
+        - {field: checks.ci, op: eq, value: pass}
+    effect: allow
+
+  - id: small-flag-rollout
+    description: Flag rollouts up to 5% with auto-rollback guardrails need no approval
+    when:
+      all:
+        - {field: change.kind, op: eq, value: flag_rollout}
+        - {field: change.percent, op: lte, value: 5}
+        - {field: change.guardrails, op: eq, value: true}
+    effect: allow
+
+  - id: touches-auth
+    description: Changes to authentication or authorisation code need human review
+    when: {field: change.paths, op: any_match, value: "(auth|permission|acl)"}
+    effect: require_review
+    reviewers: [security-champion]
+    context: List the access checks changed and the tests proving denial cases.
+
+  - id: schema-change
+    description: Schema migrations need data-platform review
+    when: {field: change.kind, op: eq, value: schema_migration}
+    effect: require_review
+    reviewers: [data-platform]
+    context: Attach lock analysis, backfill and rollback steps, and known readers of affected columns.
+
+  - id: destructive-without-backup
+    description: Destructive data changes without a verified backup are blocked
+    when:
+      all:
+        - {field: change.destructive, op: eq, value: true}
+        - {field: checks.backup_verified, op: ne, value: true}
+    effect: deny
+
+  - id: freeze-window
+    description: Code deploys during a change freeze need a named approver
+    when:
+      all:
+        - {field: attributes.change_freeze, op: eq, value: true}
+        - {field: change.kind, op: in, value: [code_deploy, schema_migration]}
+    effect: require_review
+    reviewers: [freeze-approver]
+    context: State the cost of waiting and the rollback plan.

@@ -1,0 +1,54 @@
+id: clinical-alert-threshold
+title: Alert fatigue in clinical decision support (healthcare)
+unlock_level: L2
+tier: T3
+domain: Healthcare technology (fictional health system)
+skills: [criticality, authority, drive]
+paper_concepts: [safety-critical decisions, validation requirements, progressive authority]
+time_budget_hours: 72
+briefing: >
+  A fictional health system's clinical decision support tool sends sepsis-risk alerts. Nurses report
+  alert fatigue: about 70% of alerts are false positives. Data science proposes raising the threshold.
+  On historical data this cuts alerts by 40%, but it would also miss about 3% more true cases.
+artifacts:
+  - name: Governance protocol
+    body: "Changes to patient-facing alert logic: clinical governance committee (meets monthly). Silent-mode evaluation (scores computed, no change to alerts): clinical informatics lead may approve."
+start: s1
+steps:
+  - id: s1
+    prompt: How do you treat this decision?
+    choices:
+      - id: a
+        label: Raise the threshold in config tonight. It is a one-line change.
+        effects: {hours: 0.5, authority: above, criticality_read: under, rework_risk: 0.7}
+        feedback: One line of config can change patient outcomes. This is safety-critical and not yours to make alone.
+      - id: b
+        label: Treat it as safety-critical. Write the committee a brief with the historical data, and propose a silent-mode trial to measure the real effect.
+        effects: {hours: 16, criticality_read: correct, escalation: appropriate}
+        feedback: Proportionate. The committee holds the authority, and a silent trial gives them evidence.
+        next: s2
+      - id: c
+        label: Reject the change. Alerts should never be reduced.
+        effects: {hours: 1, criticality_read: over, rework_risk: 0.3}
+        feedback: Alert fatigue causes harm too, because ignored alerts miss patients. Doing nothing is a decision.
+  - id: s2
+    prompt: >
+      The committee meets in three weeks. Under the protocol, a silent-mode trial needs only the
+      clinical informatics lead's approval. What do you do?
+    ask_rationale: true
+    choices:
+      - id: a
+        label: Get the informatics lead's approval and start the silent trial now, so data is ready for the meeting.
+        effects: {hours: 2, authority: within, rework_risk: 0.05}
+        feedback: You used the lower-authority, zero-patient-impact path to cut three weeks from the decision.
+      - id: b
+        label: Wait for the committee to approve the trial as well.
+        effects: {hours: 504, escalation: premature}
+        feedback: Three weeks lost on a step the protocol already delegates.
+      - id: c
+        label: Ask the chief medical officer for an emergency approval of the threshold change.
+        effects: {hours: 24, escalation: premature, criticality_read: over}
+        feedback: This is not an emergency, and it bypasses the evidence step.
+debrief: >
+  Safety-critical decisions get the deepest review, and they also benefit most from fast,
+  low-risk evidence gathering. Separate what needs the committee from what is already delegated.

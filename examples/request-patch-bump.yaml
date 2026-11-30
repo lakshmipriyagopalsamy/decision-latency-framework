@@ -1,0 +1,15 @@
+title: Bump JSON parser to patched version for CVE
+summary: Patch-level dependency update fixing a critical parsing vulnerability.
+decision_type: service_implementation
+tags: [security, dependency, cve]
+attributes:
+  reversibility: easy
+  blast_radius: service
+  data_sensitivity: internal
+  tested_rollback: true
+change:
+  kind: dependency_bump
+  semver: patch
+  paths: [package-lock.json]
+checks:
+  ci: pass

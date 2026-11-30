@@ -1,0 +1,57 @@
+id: finance-rebalancing
+title: A faster path through compliance (financial services)
+unlock_level: L2
+tier: T3
+domain: Financial services (fictional firm)
+skills: [drive, clarity, authority]
+paper_concepts: [approval queue time, policy-as-code, context synthesis]
+time_budget_hours: 48
+briefing: >
+  Your team runs an automated portfolio-rebalancing service at a fictional investment firm. A new
+  algorithm cuts trading costs by 12% in backtests. Changes need compliance review, a risk
+  assessment and executive authorisation. The last change took nine weeks, most of it spent waiting
+  in queues. You have been asked to move faster without cutting corners.
+artifacts:
+  - name: Last change, by stage
+    body: "Compliance queue 3 wk, review 2 d; risk queue 2 wk, review 3 d; exec queue 2 wk, sign-off 1 h."
+start: s1
+steps:
+  - id: s1
+    prompt: How do you structure the approvals?
+    choices:
+      - id: a
+        label: Submit to compliance, then risk, then the executive, in sequence as usual.
+        effects: {hours: 60, review_loops: 1, criticality_read: correct}
+        feedback: Safe, but sequential queues are where the nine weeks went.
+        next: s2
+      - id: b
+        label: Agree an automated check suite with compliance (position limits, concentration rules, audit trail) that runs on every backtest, then send compliance and risk one shared brief at the same time.
+        effects: {hours: 16, clarified: true, criticality_read: correct}
+        feedback: Policy-as-code replaces repeated manual checks, and running reviews in parallel removes a queue. Same controls, less waiting.
+        next: s2
+      - id: c
+        label: Run it in shadow mode without telling compliance, since it makes no real trades.
+        effects: {hours: 2, authority: above, escalation: missed, rework_risk: 0.6}
+        feedback: In a regulated setting, using production data without telling compliance is itself a finding.
+        next: s2
+  - id: s2
+    prompt: >
+      Risk asks for three more backtest periods, which adds two weeks of analysis. What do you do?
+    ask_rationale: true
+    choices:
+      - id: a
+        label: Agree to all three.
+        effects: {hours: 30, review_loops: 1}
+        feedback: Sometimes right. But you did not ask what each period is meant to test.
+      - id: b
+        label: Ask which market regime each period tests, run the ones that cover distinct regimes, and propose a shadow run (no real trades) with sign-off criteria agreed in advance.
+        effects: {hours: 10, review_loops: 1, clarified: true, escalation: appropriate, rework_risk: 0.1}
+        feedback: You turned the request into explicit criteria and offered stronger evidence, faster.
+      - id: c
+        label: Ask the executive to override risk.
+        effects: {hours: 8, escalation: premature, rework_risk: 0.3}
+        feedback: Overriding a control function damages trust, and the next change will be slower.
+debrief: >
+  In regulated settings the controls stay, and the waiting is what you remove. Encode routine checks
+  as policy, run independent reviews in parallel, and give every reviewer the same synthesised
+  context so they are not each rebuilding it.
