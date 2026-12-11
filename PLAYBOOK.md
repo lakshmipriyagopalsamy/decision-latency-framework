@@ -70,7 +70,7 @@ AI code generation has compressed technical work from hours to minutes. Organiza
 Install the toolkit:
 
 ```bash
-pip install .            # from the repository root; Python 3.9+, PyYAML
+pip install .            # from the repository root; Python 3.10+, PyYAML
 declat --help
 ```
 

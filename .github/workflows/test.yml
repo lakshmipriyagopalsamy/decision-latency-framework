@@ -4,8 +4,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false  # one Python version failing should not cancel the others
       matrix:
-        python: ["3.9", "3.12"]
+        # Versions the current ubuntu-latest runner image provides.
+        python: ["3.10", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -13,7 +15,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
       - run: pip install ".[test]"
       - run: declat scenarios --validate
       - run: pytest -q
