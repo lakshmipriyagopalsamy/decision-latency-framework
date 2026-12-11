@@ -1,5 +1,7 @@
 # Decision Latency Framework (`declat`)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25078155.svg)](https://doi.org/10.5281/zenodo.25078155)
+
 A reference implementation of the framework in:
 
 > Gopalsamy, L. P. (2026). **Decision Latency as a First-Class Performance Metric in AI-Native Engineering Organizations.** *Journal of Information Systems Engineering and Management*, 11(2s), 445–453. https://doi.org/10.52783/jisem.v11i2s.14423

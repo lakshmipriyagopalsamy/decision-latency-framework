@@ -10,7 +10,7 @@ authors:
     given-names: Lakshmi Priya
     affiliation: Independent Researcher
     # orcid: "https://orcid.org/0000-0000-0000-0000"   # add your ORCID iD before release
-# doi: 10.5281/zenodo.XXXXXXX   # add the concept DOI after the first Zenodo release
+doi: 10.5281/zenodo.25078155   # concept DOI: always resolves to the latest version
 keywords:
   - decision latency
   - policy-as-code
