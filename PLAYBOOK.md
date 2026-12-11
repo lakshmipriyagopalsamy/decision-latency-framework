@@ -63,7 +63,7 @@ AI code generation has compressed technical work from hours to minutes. Organiza
 |---|---|---|
 | An engineering leader | [§3](#3-engineering-organizations-a-90-day-adoption-plan), then `declat analyze` on a sample of your decisions | 1 hour to a first finding |
 | An engineer or tech lead | `declat route` on your next three decisions; play the simulations | 15 minutes |
-| An educator, bootcamp or university | [§4](#4-educators-and-simulation-designers) and the browser playground (`web/index.html`) | One 60-minute session |
+| An educator, bootcamp or university | [§4](#4-educators-and-simulation-designers) and the [browser playground](https://lakshmipriyagopalsamy.github.io/decision-latency-framework/) | One 60-minute session |
 | A simulation or assessment designer | [§4.5 Authoring scenarios](#45-authoring-new-scenarios) | Half a day per scenario |
 | A researcher | [§5](#5-researchers) and [docs/DATA_SCHEMA.md](docs/DATA_SCHEMA.md) | Varies |
 
