@@ -3,7 +3,7 @@ message: "If you use this software, playbook or scenarios, please cite both the 
 type: software
 title: "Decision Latency Framework: toolkit, simulations and playbook"
 version: 1.0.1
-date-released: 2026-11-30
+date-released: 2026-12-10
 license: MIT
 authors:
   - family-names: Gopalsamy

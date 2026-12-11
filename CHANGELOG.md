@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.1 (unreleased)
+## 1.0.1 (2026-12-10)
 
 Correctness and measurement-integrity release, from two external code reviews
 and the author's own corrections. No new modules.

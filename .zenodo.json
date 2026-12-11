@@ -1,7 +1,7 @@
 {
   "title": "Decision Latency Framework: toolkit, simulations and playbook",
   "upload_type": "software",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "<p>Reference implementation of the Decision Latency Framework from Gopalsamy (2026), <i>Decision Latency as a First-Class Performance Metric in AI-Native Engineering Organizations</i>, Journal of Information Systems Engineering and Management 11(2s).</p><p>Includes: measurement of decision latency and its five components; the paper's proxies (approval queue time, review loop count, escalation frequency, rework churn, incident decision delay); a criticality classifier (reversibility x consequence); policy-as-code; a decision-rights registry; context-synthesis decision briefs; progressive-authority assessment; twelve branching judgment simulations for engineering education, scored with the framework's proxies; a static browser playground; and a practitioner, educator and researcher playbook.</p><p>Thresholds and scoring weights are documented, configurable defaults, not empirical values from the paper. The sample decision log is synthetic.</p>",
   "creators": [
     {
