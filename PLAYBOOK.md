@@ -405,8 +405,8 @@ If you use the framework, toolkit, scenarios or this playbook, please cite **bot
 
 > Gopalsamy, L. P. (2026). Decision Latency as a First-Class Performance Metric in AI-Native Engineering Organizations. *Journal of Information Systems Engineering and Management*, 11(2s), 445–453. https://doi.org/10.52783/jisem.v11i2s.14423
 
-> Gopalsamy, L. P. (2026). *Decision Latency Framework toolkit and playbook* (Version 1.0.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25078722
+> Gopalsamy, L. P. (2026). *Decision Latency Framework toolkit and playbook* (Version 1.0.2) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25078155
 
-To cite whichever version is newest, use the concept DOI https://doi.org/10.5281/zenodo.25078155. To make results reproducible, cite the exact version you used (v1.0.1: 10.5281/zenodo.25078722). GitHub's "Cite this repository" button reads `CITATION.cff`.
+To cite whichever version is newest, use the concept DOI https://doi.org/10.5281/zenodo.25078155. To make results reproducible, cite the exact version you used; version DOIs are listed in [docs/DOI.md](docs/DOI.md) (v1.0.1: 10.5281/zenodo.25078722). GitHub's "Cite this repository" button reads `CITATION.cff`.
 
 When you adapt the playbook or scenarios (CC BY 4.0), keep the attribution and say what you changed. When you use the code (MIT), keep the copyright notice.

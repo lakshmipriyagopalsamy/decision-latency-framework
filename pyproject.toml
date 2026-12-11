@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "declat"
-version = "1.0.1"
+version = "1.0.2"
 description = "Decision Latency Framework: measure, route and train decision-making in AI-native engineering organizations"
 readme = "README.md"
 requires-python = ">=3.9"

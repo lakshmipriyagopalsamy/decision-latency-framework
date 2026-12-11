@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.2 (2026-12-10)
 
 Fixes from a third code review.
 
@@ -10,7 +10,7 @@ Fixes from a third code review.
 - Decision rights: the whole document is validated (top-level keys, non-empty types, defined fallback or `fallback: null`, `escalate_to`, finite SLAs).
 - Scenario validator: checks the full structure first and returns messages instead of crashing; rejects boolean rework risk and fractional review loops; the library loader names a file with no id.
 - Summary: separate under-escalation rate (`share_missed`) alongside over-escalation, with their own denominators and a finding; per-component sample sizes; throughput reports its verified count and observation window and flags short windows.
-- Browser: the same changes; stored learner profiles are fully validated before use; footer shows v1.0.1; percentages round the same way as the CLI.
+- Browser: the same changes; stored learner profiles are fully validated before use; footer shows the version; percentages round the same way as the CLI.
 - Docs: simulation scores are labelled exploratory; DOI guide reflects the live Zenodo setup. CI adds Python 3.9.
 
 ## 1.0.1 (2026-12-10)

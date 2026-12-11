@@ -84,7 +84,7 @@ PLAYBOOK.md      the practitioner and educator playbook (CC BY 4.0)
 
 ## Method and defaults
 
-**Status.** A reference implementation of the paper's concepts (v1.0.1). Routes are recommendations: nothing here enforces approvals, authenticates actors or keeps an audit trail. The browser playground uses a simplified router (criticality and authority only; no policy or rights files). Simulation scores are exploratory feedback and have not yet been validated against expert judgment.
+**Status.** A reference implementation of the paper's concepts (v1.0.2). Routes are recommendations: nothing here enforces approvals, authenticates actors or keeps an audit trail. The browser playground uses a simplified router (criticality and authority only; no policy or rights files). Simulation scores are exploratory feedback and have not yet been validated against expert judgment.
 
 [docs/METHOD.md](docs/METHOD.md) maps each concept in the paper to code. The paper defines concepts, not thresholds, so every tier boundary, target, loop cap, ladder criterion and scoring weight here is a **documented, configurable default**, not an empirical claim.
 

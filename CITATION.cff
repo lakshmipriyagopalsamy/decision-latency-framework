@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use this software, playbook or scenarios, please cite both the software and the paper below."
 type: software
 title: "Decision Latency Framework: toolkit, simulations and playbook"
-version: 1.0.1
+version: 1.0.2
 date-released: 2026-12-10
 license: MIT
 authors:
