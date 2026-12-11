@@ -2,12 +2,16 @@ name: tests
 on: [push, pull_request]
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false  # one Python version failing should not cancel the others
       matrix:
-        # Versions the current ubuntu-latest runner image provides.
+        os: [ubuntu-latest]
         python: ["3.10", "3.12", "3.13"]
+        include:
+          # Python 3.9 is the declared minimum; ubuntu-latest no longer offers it.
+          - os: ubuntu-22.04
+            python: "3.9"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

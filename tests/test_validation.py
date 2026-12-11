@@ -147,11 +147,17 @@ def test_cli_empty_log_and_bad_input(tmp_path, capsys):
 
 # ---- rights, router, authority ----------------------------------------------
 @pytest.mark.parametrize("spec", [
-    {"decision_types": {"a": {"description": "no owner"}}},
-    {"decision_types": {"a": {"owner": "o", "escalate_to": "b", "escalate_at_tier": "T4"}}},
-    {"decision_types": {"a": {"owner": "o", "escalate_at_tier": "T2"}}},          # no escalate_to
-    {"decision_types": {"a": {"owner": "o", "consult": "everyone"}}},             # not a list
+    {"fallback": None, "decision_types": {"a": {"description": "no owner"}}},
+    {"fallback": None, "decision_types": {"a": {"owner": "o", "escalate_to": "b", "escalate_at_tier": "T4"}}},
+    {"fallback": None, "decision_types": {"a": {"owner": "o", "escalate_at_tier": "T2"}}},   # no escalate_to
+    {"fallback": None, "decision_types": {"a": {"owner": "o", "consult": "everyone"}}},      # not a list
     {"fallback": "missing", "decision_types": {"a": {"owner": "o"}}},
+    {"decision_types": {}},                                                                   # empty
+    {"decision_types": {"a": {"owner": "o"}}},                                                # no general fallback
+    {"decision_type": {"general": {"owner": "o"}}},                                           # top-level typo
+    {"decision_types": {"general": {"owner": "o", "escalate_to": "  "}}},
+    {"decision_types": {"general": {"owner": "o", "escalation_sla_hours": float("nan")}}},
+    {"decision_types": {"general": {"owner": "o", "escalation_sla_hours": "soon"}}},
 ])
 def test_rights_registry_validated(spec):
     with pytest.raises(ValueError):
@@ -256,3 +262,141 @@ def test_shares_are_per_decision_with_time_weighted_alongside():
     assert s["components_share"]["coordination_approval"] == 0.3            # mean(0.5, 0.1)
     assert s["components_share_time_weighted"]["coordination_approval"] == 0.167  # 2 h / 12 h
     assert abs(sum(s["components_share"].values()) - 1) < 0.01
+
+
+# ---- third review ------------------------------------------------------------
+NOT_DELETE = {"field": "change.kind", "op": "not_in", "value": ["delete"]}
+
+
+@pytest.mark.parametrize("effect,expected", [("allow", "require_review"), ("require_review", "require_review"), ("deny", "deny")])
+def test_missing_fact_never_auto_allows(effect, expected):
+    """A missing fact fails safe for review/deny rules and never grants an allow."""
+    ps = PolicySet({"default_effect": "require_review", "rules": [{"id": "r", "effect": effect, "when": NOT_DELETE}]})
+    res = ps.evaluate({})
+    assert res.effect == expected
+    if effect == "allow":
+        assert any("allow not applied" in x for x in res.reasons)
+    # with the fact present, each rule applies normally
+    assert ps.evaluate({"change": {"kind": "patch"}}).effect == effect
+
+
+@pytest.mark.parametrize("when", [
+    {"not": {"field": "change.kind", "op": "eq", "value": "delete"}},
+    {"any": [{"field": "a", "op": "eq", "value": 9}, {"field": "missing", "op": "ne", "value": 2}]},
+    {"all": [{"field": "a", "op": "eq", "value": 1}, {"field": "missing", "op": "lt", "value": 5}]},
+])
+def test_unknown_propagates_through_combinators_for_allow(when):
+    ps = PolicySet({"rules": [{"id": "r", "effect": "allow", "when": when}]})
+    assert ps.evaluate({"a": 1}).effect == "require_review"
+
+
+def test_allow_rule_can_require_a_fact_explicitly():
+    ps = PolicySet({"rules": [{"id": "r", "effect": "allow", "when": {"any": [
+        {"field": "a", "op": "eq", "value": 1}, {"field": "missing", "op": "exists", "value": True}]}}]})
+    assert ps.evaluate({"a": 1}).effect == "allow"   # any() is definitely true
+
+
+def test_risk_based_miss_needs_known_formal_authority():
+    rows = [{"decided_by": "a", "escalation_needed": "true", "tier": "T1", "actor_level": None, "escalated": "false"}]
+    r = records_from_decisions(rows)["a"]
+    assert r.missed_escalations == 1 and r.risk_based_misses == 0
+
+
+@pytest.mark.parametrize("row", [
+    {"rework_hours": "nan"}, {"rework_hours": "inf"}, {"rework_hours": float("inf")},
+    {"escalations": -1}, {"escalations": 1.5}, {"escalations": "two"}, {"escalations": True},
+])
+def test_counts_and_hours_must_be_finite_and_non_negative(row):
+    with pytest.raises(ValueError):
+        _d(**row)
+
+
+def test_fallback_null_disables_fallback():
+    rr = RightsRegistry({"fallback": None, "decision_types": {"a": {"owner": "o"}}})
+    with pytest.raises(KeyError):
+        rr.lookup("b")
+
+
+@pytest.mark.parametrize("steps", [
+    [None],
+    [{"id": ["a"], "choices": [{"id": "x"}]}],
+    [{"id": "a", "choices": [None]}],
+    [{"id": "a", "choices": [{"id": {"x": 1}}]}],
+    [{"id": "a", "choices": "x"}],
+    [{"id": "a", "choices": [{"id": "x", "effects": [1]}]}],
+    [{"id": "a", "choices": [{"id": "x", "next": ["b"]}]}],
+])
+def test_scenario_validator_never_crashes(steps):
+    errs = _sc(steps)
+    assert errs and all(isinstance(e, str) for e in errs)
+
+
+@pytest.mark.parametrize("effects,msg", [
+    ({"rework_risk": True}, "rework_risk"),
+    ({"review_loops": 1.5}, "whole number"),
+    ({"hours": float("nan")}, "hours"),
+    ({"escalation": ["missed"]}, "escalation"),
+])
+def test_scenario_effect_types(effects, msg):
+    assert any(msg in e for e in _sc([{"id": "a", "choices": [{"id": "x", "effects": effects}]}]))
+
+
+def test_validator_handles_non_mapping_and_bad_ids():
+    assert validate_scenario(None) == ["a scenario must be a mapping"]
+    assert any("'id'" in e for e in validate_scenario({**BASE, "id": ["s"], "steps": [{"id": "a", "choices": [{"id": "x"}]}]}))
+
+
+def test_load_library_reports_missing_id(tmp_path):
+    from declat.simulation import load_library
+    (tmp_path / "bad.json").write_text('{"title": "no id"}')
+    with pytest.raises(ValueError, match="bad.json"):
+        load_library(str(tmp_path))
+
+
+def test_over_and_under_escalation_are_separate():
+    rows = [
+        _d(id="a", escalations=1, escalation_appropriate=False),
+        _d(id="b", escalations=1, escalation_appropriate=True),
+        _d(id="c", escalations=0, escalation_needed=True),
+        _d(id="d", escalations=0, escalation_appropriate=True),    # read as "would have been right"
+        _d(id="e", escalations=0, escalation_needed=False),
+        _d(id="f", escalations=0),                                  # not judged
+    ]
+    ef = summarize(rows)["escalation_frequency"]
+    assert (ef["judged"], ef["share_inappropriate"]) == (2, 0.5)
+    assert (ef["judged_not_escalated"], ef["share_missed"]) == (3, 0.667)
+
+
+def test_component_sample_sizes_and_throughput_window():
+    a = _d(id="a", event_at="2026-01-01T00:00", recognized_at="2026-01-01T01:00", verified_at="2026-01-01T05:00")
+    b = _d(id="b", event_at="2026-01-01T00:00", verified_at="2026-01-02T00:00")
+    c = _d(id="c", event_at="2026-01-01T00:00", recognized_at="2026-01-01T02:00")  # in progress
+    s = summarize([a, b, c])
+    assert s["components_sample_sizes"]["recognition_lag"] == 2
+    assert s["components_sample_sizes"]["verification_delay"] == 0
+    t = s["throughput"]
+    assert t["verified_decisions"] == 2 and t["observation_window_days"] == 0.79 and t["short_window"]
+    assert s["throughput_per_week"] == 2
+
+
+def _log(tmp_path, rows):
+    p = tmp_path / "log.json"
+    p.write_text(json.dumps({"decisions": rows}))
+    return str(p)
+
+
+def test_authority_cli_validates_and_rejects_duplicates(tmp_path, capsys):
+    assert main(["authority", _log(tmp_path, [{"id": "a", "decided_by": "x"}, {"id": "a", "decided_by": "x"}])]) == 2
+    assert "duplicate id" in capsys.readouterr().err
+
+
+def test_current_level_ordering_uses_utc_and_flags_mixed(tmp_path):
+    from declat.cli import current_levels
+    from declat.io import load_validated
+    # 10:00+02:00 is 08:00 UTC, earlier than 09:30Z: the L2 row is the latest
+    rows = [{"id": "1", "decided_by": "x", "actor_level": "L3", "event_at": "2026-01-01T10:00+02:00"},
+            {"id": "2", "decided_by": "x", "actor_level": "L2", "event_at": "2026-01-01T09:30Z"},
+            {"id": "3", "decided_by": "y", "actor_level": "L1", "event_at": "2026-01-01T09:00"},
+            {"id": "4", "decided_by": "y", "actor_level": "L2", "event_at": "2026-01-01T10:00Z"}]
+    lv = current_levels(load_validated(_log(tmp_path, rows)))
+    assert lv == {"x": "L2", "y": None}

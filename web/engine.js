@@ -280,10 +280,18 @@
     return p;
   }
   // Repair a profile read from browser storage: anything malformed starts over at L0.
+  const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  const strList = (v) => Array.isArray(v) && v.every((s) => typeof s === "string");
   function normalizeProfile(x) {
-    const ok = x && typeof x === "object" && SIM_LADDER.some((r) => r.level === x.level) && Array.isArray(x.runs)
-      && x.runs.every((r) => r && typeof r === "object" && r.record && typeof r.record === "object");
-    return ok ? x : { learner: (x && typeof x.learner === "string" && x.learner) || "", level: "L0", runs: [] };
+    const fresh = { learner: (isObj(x) && typeof x.learner === "string" && x.learner) || "", level: "L0", runs: [] };
+    if (!isObj(x) || (x.learner !== undefined && typeof x.learner !== "string")) return fresh;
+    if (!SIM_LADDER.some((r) => r.level === x.level) || !Array.isArray(x.runs)) return fresh;
+    const runOk = (r) => isObj(r) && typeof r.scenario === "string" && (r.overall === null || typeof r.overall === "number")
+      && isObj(r.record) && Object.values(r.record).every((v) => typeof v === "number" && Number.isFinite(v));
+    if (!x.runs.every(runOk)) return fresh;
+    const a = x.last_assessment;
+    if (a !== undefined && !(isObj(a) && typeof a.action === "string" && strList(a.reasons) && strList(a.gaps_to_next))) return fresh;
+    return x;
   }
   const unlocked = (s, level) => SIM_LADDER.findIndex((r) => r.level === level) >= SIM_LADDER.findIndex((r) => r.level === (s.unlock_level || "L0"));
 
@@ -334,17 +342,19 @@
     if (d.id === undefined || d.id === null || d.id === "") throw new Error("every decision needs an 'id'");
     const tier = d.tier || null;
     if (tier !== null && !TIERS.includes(tier)) throw new Error(`tier '${tier}' must be one of T0, T1, T2, T3`);
-    const reworkH = Number(d.rework_hours || 0);
-    if (Number.isNaN(reworkH)) throw new Error(`rework_hours must be a number`);
-    if (reworkH < 0) throw new Error(`rework_hours cannot be negative (${reworkH})`);
+    const reworkH = typeof d.rework_hours === "boolean" ? NaN : Number(d.rework_hours || 0);
+    if (!Number.isFinite(reworkH) || reworkH < 0) throw new Error(`rework_hours must be finite and non-negative, got ${JSON.stringify(d.rework_hours)}`);
+    const escN = d.escalations === undefined || d.escalations === null || d.escalations === "" ? 0 : typeof d.escalations === "boolean" ? NaN : Number(d.escalations);
+    if (!Number.isFinite(escN) || escN < 0 || !Number.isInteger(escN)) throw new Error(`escalations must be a non-negative whole number, got ${JSON.stringify(d.escalations)}`);
     let ap = d.approvals || [];
     if (typeof ap === "string") { try { ap = JSON.parse(ap); } catch (e) { throw new Error(`approvals is not valid JSON: ${e.message}`); } }
     if (!Array.isArray(ap)) throw new Error("approvals must be a list of steps");
     let tags = d.tags || [];
     if (typeof tags === "string") tags = tags.replace(/;/g, ",").split(",").map((t) => t.trim()).filter(Boolean);
     const x = { id: String(d.id), decision_type: String(d.decision_type || "general"), team: String(d.team || "unassigned"), tier, tags: tags.map(String),
-      approvals: ap.map(parseApproval), escalations: Math.trunc(Number(d.escalations || 0)),
+      approvals: ap.map(parseApproval), escalations: escN,
       escalation_appropriate: triBool(d.escalation_appropriate, "escalation_appropriate"),
+      escalation_needed: triBool(d.escalation_needed, "escalation_needed"),
       reworked: !!triBool(d.reworked, "reworked"), rework_hours: reworkH, incident: !!triBool(d.incident, "incident") };
     for (const s of STAGES) x[s] = parseTs(d[s]);
     x.start = x.event_at || x.recognized_at;
@@ -397,7 +407,8 @@
     const excluded = ds.filter((d) => d.issues.length), valid = ds.filter((d) => !d.issues.length);
     const complete = valid.filter((d) => d.complete), open = valid.filter((d) => !d.complete);
     const totals = complete.map((d) => d.total);
-    const comp = Object.fromEntries(PHASES.map((p) => [p, pctl(valid.map((d) => d[p]).filter((v) => v != null), 0.5)]));
+    const obs = Object.fromEntries(PHASES.map((p) => [p, valid.map((d) => d[p]).filter((v) => v != null)]));
+    const comp = Object.fromEntries(PHASES.map((p) => [p, pctl(obs[p], 0.5)]));
     // shares: mean of per-decision proportions (primary) and summed-time (alongside)
     const cohort = complete.filter((d) => d.total && PHASES.every((p) => d[p] != null));
     const ct = sum(cohort.map((d) => d.total)), C = cohort.length;
@@ -411,6 +422,8 @@
     const over = wa.filter((d) => TIER_PROFILES[d.tier] && d.loops > TIER_PROFILES[d.tier].loops);
     const judged = valid.filter((d) => d.escalations && d.escalation_appropriate !== null);
     const bad = judged.filter((d) => d.escalation_appropriate === false);
+    const needed = (d) => (d.escalation_needed !== null ? d.escalation_needed : d.escalation_appropriate);
+    const quiet = valid.filter((d) => !d.escalations && needed(d) !== null), missed = quiet.filter((d) => needed(d));
     const reworked = valid.filter((d) => d.reworked);
     const tiered = valid.filter((d) => TIER_PROFILES[d.tier]), target = (d) => TIER_PROFILES[d.tier].target;
     const slaDone = tiered.filter((d) => d.complete), slaOpen = tiered.filter((d) => !d.complete && (d.elapsed || 0) > target(d));
@@ -419,7 +432,8 @@
     const incCohort = incDone.filter((d) => d.coordination_approval != null && d.total);
     const vt = complete.map((d) => d.verified_at), comparable = new Set(vt.map((t) => t.aware)).size <= 1;
     const times = comparable ? vt.map((t) => t.ms).sort((x, y) => x - y) : [];
-    const weeks = times.length > 1 ? Math.max(1, (times[times.length - 1] - times[0]) / (7 * 24 * 3.6e6)) : 1;
+    const windowWeeks = times.length > 1 ? (times[times.length - 1] - times[0]) / (7 * 24 * 3.6e6) : 0;
+    const weeks = Math.max(1, windowWeeks);
     const stages = {};
     for (const d of open) stages[d.stage] = (stages[d.stage] || 0) + 1;
     return {
@@ -430,8 +444,11 @@
         median_elapsed_hours_so_far: r2(pctl(open.map((d) => d.elapsed), 0.5)),
         note: "Censored: not yet verified, so not part of decision latency percentiles" },
       throughput_per_week: comparable ? r2(times.length / weeks) : null,
+      throughput: { verified_decisions: complete.length, observation_window_days: comparable ? r2(windowWeeks * 7) : null,
+        basis: "verified decisions / max(1 week, first-to-last verification window)", short_window: comparable && windowWeeks < 1 },
       decision_latency_hours: { basis: `${complete.length} complete decisions`, median: r2(pctl(totals, 0.5)), p75: r2(pctl(totals, 0.75)), p90: r2(pctl(totals, 0.9)) },
       components_median_hours: Object.fromEntries(PHASES.map((p) => [p, r2(comp[p])])),
+      components_sample_sizes: Object.fromEntries(PHASES.map((p) => [p, obs[p].length])),
       attribution_cohort: cohort.length,
       components_share: share,
       components_share_time_weighted: shareTw,
@@ -447,8 +464,9 @@
       review_loop_count: { mean: loops.length ? r2(mean(loops)) : null, max: loops.length ? Math.max(...loops) : null,
         share_over_tier_cap: wa.length ? r3(over.length / wa.length) : null },
       escalation_frequency: { per_decision: valid.length ? r3(sum(valid.map((d) => d.escalations)) / valid.length) : null,
-        basis: "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
-        judged: judged.length, share_inappropriate: judged.length ? r3(bad.length / judged.length) : null },
+        basis: "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
+        judged: judged.length, share_inappropriate: judged.length ? r3(bad.length / judged.length) : null,
+        judged_not_escalated: quiet.length, share_missed: quiet.length ? r3(missed.length / quiet.length) : null },
       rework_churn: { rate: valid.length ? r3(reworked.length / valid.length) : null, hours: r2(sum(reworked.map((d) => d.rework_hours))) },
       tier_sla: { evaluated: slaEval, breach_rate: slaEval ? r3(breaches / slaEval) : null },
       incident_decisions: { count: inc.length, complete: incDone.length, median_latency_hours: r2(pctl(incDone.map((d) => d.total), 0.5)),
@@ -464,7 +482,7 @@
     implementation_delay: "Delivery automation: deploy pipelines and pre-approved change templates",
     verification_delay: "Automated verification: canaries, health checks and post-deploy tests",
   };
-  const THRESHOLDS = { queue_share: 0.6, loops_mean: 2.0, escalation_per_decision: 0.3, inappropriate_escalation: 0.25, rework_rate: 0.15, sla_breach: 0.3, incident_coord_share: 0.4 };
+  const THRESHOLDS = { queue_share: 0.6, loops_mean: 2.0, escalation_per_decision: 0.3, inappropriate_escalation: 0.25, missed_escalation: 0.1, rework_rate: 0.15, sla_breach: 0.3, incident_coord_share: 0.4 };
   function diagnose(s, thresholds = {}) {
     const t = { ...THRESHOLDS, ...thresholds }, out = [];
     if (!s.decisions) return out;
@@ -481,6 +499,7 @@
     const ef = s.escalation_frequency;
     if (ef.per_decision != null && ef.per_decision > t.escalation_per_decision) out.push({ signal: `${fmtF(ef.per_decision, 2)} escalations per decision`, pattern: "Decision rights: authority sits too high for the risk; push routine calls down", severity: "medium" });
     if (ef.share_inappropriate != null && ef.share_inappropriate > t.inappropriate_escalation) out.push({ signal: `${pct(ef.share_inappropriate)} of escalations judged unnecessary or late`, pattern: "Progressive authority: calibrate who can decide what from track record", severity: "medium" });
+    if (ef.share_missed != null && ef.share_missed > t.missed_escalation) out.push({ signal: `${pct(ef.share_missed)} of non-escalated decisions were judged to need escalation`, pattern: "Progressive authority and decision rights: make escalation triggers explicit for novel or uncertain calls", severity: "high" });
     const rc = s.rework_churn.rate;
     if (rc != null && rc > t.rework_rate) out.push({ signal: `Rework churn ${pct(rc)}`, pattern: "Criticality mismatch: decisions are moving faster than their consequence allows; re-tier or improve context", severity: "high" });
     const sb = s.tier_sla.breach_rate;
@@ -513,6 +532,6 @@
     return body.filter((r) => r.length > 1).map((r) => Object.fromEntries(cols.map((h, i) => [h, r[i]])));
   }
 
-  root.Declat = { TIERS, TIER_PROFILES, LADDER, SIM_LADDER, DIMENSIONS, PHASES, THRESHOLDS, classify, triBool, canDecide, assess, route,
+  root.Declat = { TIERS, TIER_PROFILES, LADDER, SIM_LADDER, DIMENSIONS, PHASES, THRESHOLDS, classify, triBool, pct, canDecide, assess, route,
     Run, scoreRationale, updateProfile, normalizeProfile, unlocked, proficiency, loadDecisions, summarize, diagnose, bucket, parseCSV };
 })(typeof window !== "undefined" ? window : globalThis);

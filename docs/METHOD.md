@@ -54,9 +54,9 @@ event_at → recognized_at → analysis_done_at → approved_at → implemented_
 **Input safety.**
 
 - *Criticality* rejects unknown attribute values and ambiguous booleans (`"maybe"`); `"true"`/`"false"` strings from CSV or YAML are read strictly. A missing required attribute (`reversibility`, `blast_radius`, `data_sensitivity`) is assumed to take its worst value and the result is flagged `manual_review`. Custom matrices must be 4 × 4 tiers.
-- *Policy* documents are validated on load: every rule needs a unique `id`, a valid effect and an explicit `when`; an unconditional rule must say `match_all: true`. Operators, operand types and regular expressions are checked. A missing fact never satisfies `eq`, and always satisfies `ne`/`not_in` (fail safe).
-- *Decision rights* are validated on load (owner, tiers, `escalate_to`, fallback). `escalation_sla_hours` is informational: it is reported, not enforced.
-- *Authority* evidence keeps different measurements apart: formal authority violations (decided above the ladder without escalating), risk-based misses (within formal authority, but a person judged escalation was needed), premature escalations, and how many verdicts came from a person versus the ladder. A person's judgment (`escalation_appropriate`, `escalation_needed`) takes precedence over inference. With no escalation calls observed, escalation accuracy is *insufficient evidence*, not 100%.
+- *Policy* documents are validated on load: every rule needs a unique `id`, a valid effect and an explicit `when`; an unconditional rule must say `match_all: true`. Operators, operand types and regular expressions are checked. Missing facts are effect-aware. For `require_review` and `deny` rules a missing fact fails safe: it never satisfies `eq`, `in` or comparisons, and always satisfies `ne`/`not_in`, so "backup not verified" fires when the fact is absent. For `allow` rules a condition that depends on a missing fact is *unknown* (three-valued logic through `all`/`any`/`not`), and an allow rule applies only when its condition is definitely true. A missing fact can never grant automatic approval; skipped allow rules are listed in the result. To let an allow rule depend on a fact's absence, say so with an `exists` condition (`op: exists`, `value: false`).
+- *Decision rights* documents are validated on load: known top-level keys, a non-empty `decision_types`, owners, tiers, `escalate_to`, finite positive SLAs, and a defined fallback type (default `general`; `fallback: null` disables it so unknown types are rejected). `escalation_sla_hours` is informational: it is reported, not enforced.
+- *Authority* evidence keeps different measurements apart: formal authority violations (decided above the ladder without escalating), risk-based misses (within formal authority, but a person judged escalation was needed), premature escalations, and how many verdicts came from a person versus the ladder. A person's judgment (`escalation_appropriate`, `escalation_needed`) takes precedence over inference. A risk-based miss is recorded only when formal authority is known to have covered the decision; with no actor level or tier the miss is still counted, but not classified. With no escalation calls observed, escalation accuracy is *insufficient evidence*, not 100%.
 
 ## 4. Measurable proxies
 
@@ -64,12 +64,16 @@ event_at → recognized_at → analysis_done_at → approved_at → implemented_
 |---|---|
 | Approval queue time | Median and p90 queue hours per decision; median active review hours; queue share of all approval time (time-weighted, fully timed decisions only); mean hand-offs |
 | Review loop count | 1 + the number of `changes_requested` outcomes; mean, max, and share over the tier's loop cap (T0's cap is 0) |
-| Escalation frequency | Escalation events per decision; share of escalated decisions judged inappropriate (where a person rated them) |
+| Escalation frequency | Escalation events per decision |
+| Escalation quality | Two separate rates, each with its own denominator, never combined: **over-escalation** (`share_inappropriate`: escalated decisions a person judged unnecessary, over escalated decisions judged) and **under-escalation** (`share_missed`: non-escalated decisions a person judged to need escalation, over non-escalated decisions judged) |
 | Rework churn | Share of decisions reworked; total rework hours |
 | Incident decision delay | For complete incident decisions: median latency and the mean per-decision share of coordination; median diagnosis and coordination shown separately |
+| Throughput | Verified decisions per week. Convention: the denominator is at least one week, so a burst within a day is not extrapolated; the verified count and the observation window are reported with it, and a window under a week is flagged |
 | Bucketing (the paper's "cluster by decision type, department or risk rating") | `bucket(decisions, by="decision_type" \| "team" \| "tier" \| "tag")` |
 
-`diagnose()` turns a summary into findings. Each finding is linked to the pattern that addresses it, using default thresholds that can be overridden (queue share 0.6, mean loops 2.0, escalations 0.3 per decision, inappropriate escalation 0.25, rework 0.15, SLA breach 0.3, incident coordination share 0.4).
+Component medians use every valid decision that observed that component, including in-progress ones, so each has its own sample size (`components_sample_sizes`); they are descriptive and do not come from one population. Attribution shares use the single complete cohort described above.
+
+`diagnose()` turns a summary into findings. Each finding is linked to the pattern that addresses it, using default thresholds that can be overridden (queue share 0.6, mean loops 2.0, escalations 0.3 per decision, inappropriate escalation 0.25, missed escalation 0.1, rework 0.15, SLA breach 0.3, incident coordination share 0.4).
 
 ## 5. Simulations (education extension)
 
@@ -84,7 +88,7 @@ The paper's proxies become scoring signals for judgment (`declat/simulation.py`,
 | outcome | 1 − mean rework risk |
 | reasoning | Mean rationale score: concepts hit / 3, capped at 1; 0 if fewer than 4 words; flagged *needs human review* |
 
-The overall score is the unweighted mean of the dimensions a scenario assesses; each report lists `assessed_dimensions` and `not_assessed`. Scenarios supply different signals, so compare overall scores between runs of the same scenario, not across scenarios. A common assessment blueprint for cross-scenario comparison is future work.
+**The scores are exploratory educational feedback, not a validated measure of engineering judgment.** The overall score is the unweighted mean of the dimensions a scenario assesses; each report lists `assessed_dimensions` and `not_assessed`. Scenarios supply different signals, so compare overall scores between runs of the same scenario, not across scenarios. A common assessment blueprint for cross-scenario comparison is future work.
 
 Simulated rework is the sum of each choice's estimated rework risk. It is stored as `expected_rework` and assessed with `rework_basis = "expected"`, never presented as observed rework. Simulation levels are practice feedback, not workplace authority. Proficiency is Emerging below 0.5, Developing from 0.5 to 0.8, and Day-one ready at 0.8 or above.
 

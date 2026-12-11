@@ -86,29 +86,86 @@ def load_library(folder: str) -> Dict[str, Dict[str, Any]]:
     files = sorted(list(Path(folder).glob("*.yaml")) + list(Path(folder).glob("*.json")))
     for p in files:
         s = load_scenario(str(p))
-        if s.get("id") in lib:
+        if not isinstance(s, dict) or not isinstance(s.get("id"), str) or not s["id"]:
+            raise ValueError(f"{p.name}: a scenario must be a mapping with a string 'id'")
+        if s["id"] in lib:
             raise ValueError(f"duplicate scenario id {s.get('id')!r} in {p.name}")
         lib[s["id"]] = s
     return lib
 
 
-def validate_scenario(s: Dict[str, Any]) -> List[str]:
-    """Return a list of problems; empty means the scenario is valid."""
+def _num_ok(v: Any, integer: bool = False) -> bool:
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or v != v or v in (float("inf"), float("-inf")):
+        return False
+    return v == int(v) if integer else True
+
+
+def validate_scenario(s: Any) -> List[str]:
+    """Return a list of problems; empty means the scenario is valid.
+
+    The whole structure is checked before ids are compared or the step graph is
+    walked, so malformed input always yields messages, never an exception.
+    """
+    if not isinstance(s, dict):
+        return ["a scenario must be a mapping"]
     errs = []
     for k in ("id", "title", "briefing", "steps", "start", "tier", "time_budget_hours"):
         if k not in s:
             errs.append(f"missing '{k}'")
     if errs:
         return errs
+    for k in ("id", "title", "briefing", "start"):
+        if not isinstance(s[k], str) or not s[k].strip():
+            errs.append(f"'{k}' must be a non-empty string")
     if s["tier"] not in TIER_PROFILES:
         errs.append(f"bad tier {s['tier']!r}")
     if s.get("unlock_level", "L0") not in [r["level"] for r in DEFAULT_LADDER]:
         errs.append(f"bad unlock_level {s.get('unlock_level')!r}")
-    if not isinstance(s["time_budget_hours"], (int, float)) or s["time_budget_hours"] <= 0:
+    if not _num_ok(s["time_budget_hours"]) or s["time_budget_hours"] <= 0:
         errs.append("time_budget_hours must be a positive number")
     if not isinstance(s["steps"], list) or not s["steps"]:
         return errs + ["steps must be a non-empty list"]
-    ids = [st.get("id") for st in s["steps"]]
+
+    # 1. structure of every step and choice
+    structural = []
+    for i, st in enumerate(s["steps"]):
+        where = f"step #{i + 1}"
+        if not isinstance(st, dict):
+            structural.append(f"{where} must be a mapping")
+            continue
+        if not isinstance(st.get("id"), str) or not st["id"]:
+            structural.append(f"{where}: 'id' must be a non-empty string")
+            continue
+        where = f"step {st['id']}"
+        if "prompt" in st and not isinstance(st["prompt"], str):
+            structural.append(f"{where}: prompt must be a string")
+        if "ask_rationale" in st and not isinstance(st["ask_rationale"], bool):
+            structural.append(f"{where}: ask_rationale must be true or false")
+        choices = st.get("choices")
+        if not isinstance(choices, list) or not choices:
+            structural.append(f"{where} has no choices")
+            continue
+        for j, c in enumerate(choices):
+            cw = f"{where} choice #{j + 1}"
+            if not isinstance(c, dict):
+                structural.append(f"{cw} must be a mapping")
+                continue
+            if not isinstance(c.get("id"), str) or not c["id"]:
+                structural.append(f"{cw}: 'id' must be a non-empty string")
+                continue
+            cw = f"{st['id']}/{c['id']}"
+            if "next" in c and c["next"] is not None and not isinstance(c["next"], str):
+                structural.append(f"{cw}: next must be a step id")
+            if not isinstance(c.get("effects", {}), dict):
+                structural.append(f"{cw}: effects must be a mapping")
+            for k in ("label", "feedback"):
+                if k in c and not isinstance(c[k], str):
+                    structural.append(f"{cw}: {k} must be a string")
+    if structural:
+        return errs + structural
+
+    # 2. identities, references and values (structure is now known to be sound)
+    ids = [st["id"] for st in s["steps"]]
     dupes = sorted({i for i in ids if ids.count(i) > 1})
     if dupes:
         errs.append(f"duplicate step id(s) {dupes}")
@@ -116,18 +173,13 @@ def validate_scenario(s: Dict[str, Any]) -> List[str]:
     if s["start"] not in idset:
         errs.append(f"start '{s['start']}' is not a step")
     for st in s["steps"]:
-        sid = st.get("id")
-        if "ask_rationale" in st and not isinstance(st["ask_rationale"], bool):
-            errs.append(f"step {sid}: ask_rationale must be true or false")
-        choices = st.get("choices") or []
-        if not choices:
-            errs.append(f"step {sid} has no choices")
-        cids = [c.get("id") for c in choices]
+        sid = st["id"]
+        cids = [c["id"] for c in st["choices"]]
         cd = sorted({i for i in cids if cids.count(i) > 1})
         if cd:
             errs.append(f"step {sid}: duplicate choice id(s) {cd}")
-        for c in choices:
-            where = f"{sid}/{c.get('id')}"
+        for c in st["choices"]:
+            where = f"{sid}/{c['id']}"
             nxt = c.get("next")
             if nxt and nxt not in idset:
                 errs.append(f"{where}: next '{nxt}' not found")
@@ -135,20 +187,19 @@ def validate_scenario(s: Dict[str, Any]) -> List[str]:
             unknown = set(e) - EFFECT_KEYS
             if unknown:
                 errs.append(f"{where}: unknown effect(s) {sorted(unknown)}")
-            for k in ("hours", "review_loops"):
-                if k in e and (not isinstance(e[k], (int, float)) or isinstance(e[k], bool) or e[k] < 0):
-                    errs.append(f"{where}: {k} must be a non-negative number")
-            if "rework_risk" in e and (not isinstance(e["rework_risk"], (int, float)) or not 0 <= e["rework_risk"] <= 1):
-                errs.append(f"{where}: rework_risk must be between 0 and 1")
+            if "hours" in e and (not _num_ok(e["hours"]) or e["hours"] < 0):
+                errs.append(f"{where}: hours must be a non-negative number")
+            if "review_loops" in e and (not _num_ok(e["review_loops"], integer=True) or e["review_loops"] < 0):
+                errs.append(f"{where}: review_loops must be a non-negative whole number")
+            if "rework_risk" in e and (not _num_ok(e["rework_risk"]) or not 0 <= e["rework_risk"] <= 1):
+                errs.append(f"{where}: rework_risk must be a number between 0 and 1")
             if "clarified" in e and not isinstance(e["clarified"], bool):
                 errs.append(f"{where}: clarified must be true or false")
-            if "escalation" in e and e["escalation"] not in ESCALATION_SCORE:
-                errs.append(f"{where}: bad escalation {e['escalation']}")
-            if "authority" in e and e["authority"] not in AUTHORITY_SCORE:
-                errs.append(f"{where}: bad authority {e['authority']}")
-            if "criticality_read" in e and e["criticality_read"] not in CRITICALITY_SCORE:
-                errs.append(f"{where}: bad criticality_read {e['criticality_read']}")
-    # every step must be reachable from start
+            for key, allowed in (("escalation", ESCALATION_SCORE), ("authority", AUTHORITY_SCORE),
+                                 ("criticality_read", CRITICALITY_SCORE)):
+                if key in e and (not isinstance(e[key], str) or e[key] not in allowed):
+                    errs.append(f"{where}: bad {key} {e[key]!r}")
+    # 3. every step reachable from start
     if s["start"] in idset and not dupes:
         steps = {st["id"]: st for st in s["steps"]}
         seen, todo = set(), [s["start"]]
@@ -157,7 +208,7 @@ def validate_scenario(s: Dict[str, Any]) -> List[str]:
             if cur in seen or cur not in steps:
                 continue
             seen.add(cur)
-            todo += [c.get("next") for c in steps[cur].get("choices", []) if c.get("next")]
+            todo += [c.get("next") for c in steps[cur]["choices"] if c.get("next")]
         unreachable = sorted(idset - seen)
         if unreachable:
             errs.append(f"unreachable step(s) {unreachable}")

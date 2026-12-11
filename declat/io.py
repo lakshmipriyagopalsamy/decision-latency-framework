@@ -8,7 +8,7 @@ from __future__ import annotations
 import csv
 import json
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 
 from .models import Decision, tri_bool
 
@@ -83,8 +83,14 @@ def load_decisions(path: str, exclude_estimated: bool = False) -> List[Decision]
     exclude_estimated drops rows marked `estimated: true` (reconstructed
     timestamps), for sensitivity analysis.
     """
+    return [d for _, d in load_validated(path, exclude_estimated)]
+
+
+def load_validated(path: str, exclude_estimated: bool = False) -> List[Tuple[Dict[str, Any], Decision]]:
+    """The one validated loading layer: each raw row (keeping extra columns such
+    as decided_by and actor_level) paired with its validated Decision."""
     name = Path(path).name
-    out: List[Decision] = []
+    out: List[Tuple[Dict[str, Any], Decision]] = []
     seen: Dict[str, int] = {}
     for i, row in enumerate(load_rows(path), start=1):
         rid = row.get("id")
@@ -97,5 +103,5 @@ def load_decisions(path: str, exclude_estimated: bool = False) -> List[Decision]
         if d.id in seen:
             raise LogError(f"{name} record {i}: duplicate id {d.id!r} (first seen in record {seen[d.id]})")
         seen[d.id] = i
-        out.append(d)
+        out.append((row, d))
     return out

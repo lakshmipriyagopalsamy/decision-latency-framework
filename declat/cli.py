@@ -14,7 +14,8 @@ import argparse
 import json
 import os
 import sys
-from datetime import datetime
+from datetime import timezone
+from typing import Dict, Optional
 from pathlib import Path
 from typing import Any, Dict
 
@@ -22,8 +23,7 @@ from . import __version__
 from .authority import assess, records_from_decisions
 from .context import brief as make_brief
 from .criticality import classify
-from .io import load_config, load_decisions, load_rows
-from .models import parse_ts
+from .io import load_config, load_decisions, load_validated
 from .policy import PolicySet
 from .proxies import bucket, diagnose, summarize
 from .rights import RightsRegistry
@@ -70,7 +70,10 @@ def cmd_analyze(a) -> int:
     L = s["decision_latency_hours"]
     ip, ex = s["in_progress"], s["excluded_invalid"]
     print(f"Decisions: {s['decisions']}  complete {s['complete']}  in progress {ip['count']}  excluded {ex['count']}"
-          f"   throughput: {s['throughput_per_week']}/week")
+          f"   throughput: {s['throughput_per_week']}/week"
+          + (f" ({s['throughput']['verified_decisions']} verified over {s['throughput']['observation_window_days']} days"
+             + ("; window under a week, rate uses a 1-week minimum" if s["throughput"]["short_window"] else "") + ")"
+             if s["throughput_per_week"] is not None else ""))
     print(f"Decision latency ({L['basis']})  median {_h(L['median'])}   p75 {_h(L['p75'])}   p90 {_h(L['p90'])}")
     if ip["count"]:
         print(f"In progress (censored, not in latency): {ip['by_stage_reached']}; median elapsed so far {_h(ip['median_elapsed_hours_so_far'])}")
@@ -82,14 +85,17 @@ def cmd_analyze(a) -> int:
         share = s["components_share"].get(k) or 0
         tw = s["components_share_time_weighted"].get(k) or 0
         bar = "#" * int(round(share * 40))
-        print(f"  {k.replace('_', ' '):<24} {share:>4.0%} {bar:<40} {tw:>4.0%}   median {_h(v)}")
+        print(f"  {k.replace('_', ' '):<24} {share:>4.0%} {bar:<40} {tw:>4.0%}   median {_h(v)} (n={s['components_sample_sizes'][k]})")
     aq, rl, ef, rc = s["approval_queue_time"], s["review_loop_count"], s["escalation_frequency"], s["rework_churn"]
     print("\nProxies:")
     print(f"  approval queue time     median {_h(aq['median_queue_hours'])} waiting vs {_h(aq['median_active_review_hours'])} reviewing"
           f" ({(aq['queue_share_of_approval_time'] or 0):.0%} of approval time is queue)")
     print(f"  review loop count       mean {rl['mean']}  max {rl['max']}")
-    print(f"  escalation frequency    {ef['per_decision']} per decision ({ef['judged']} judged by a person)"
-          + (f"  ({ef['share_inappropriate']:.0%} judged unnecessary)" if ef["share_inappropriate"] is not None else ""))
+    print(f"  escalation frequency    {ef['per_decision']} per decision")
+    print(f"  escalation quality      over-escalation: "
+          + (f"{ef['share_inappropriate']:.0%} of {ef['judged']} judged escalations unnecessary" if ef["share_inappropriate"] is not None else "no judged escalations")
+          + "; under-escalation: "
+          + (f"{ef['share_missed']:.0%} of {ef['judged_not_escalated']} judged non-escalated decisions needed it" if ef["share_missed"] is not None else "no judged non-escalated decisions"))
     print(f"  rework churn            {(rc['rate'] or 0):.0%} of decisions, {rc['hours']} h")
     inc = s["incident_decisions"]
     if inc["count"]:
@@ -159,21 +165,46 @@ def cmd_brief(a) -> int:
     return 0
 
 
+def current_levels(pairs) -> Dict[str, Optional[str]]:
+    """Each actor's level on their most recent decision, by its latest timestamp
+    (not file order). Offset-bearing times are compared in UTC; naive times as
+    wall-clock values. If an actor's records mix the two, ordering is
+    indeterminate and the level is None."""
+    by_actor: Dict[str, list] = {}
+    for row, d in pairs:
+        actor, level = row.get("decided_by"), row.get("actor_level")
+        if not actor or not level:
+            continue
+        ts = [t for t in (d.verified_at, d.implemented_at, d.approved_at, d.analysis_done_at,
+                          d.recognized_at, d.event_at) if t is not None]
+        by_actor.setdefault(actor, []).append((ts[0] if ts else None, level))
+    out: Dict[str, Optional[str]] = {}
+    for actor, items in by_actor.items():
+        timed = [(t, lvl) for t, lvl in items if t is not None]
+        if len({t.tzinfo is None for t, _ in timed}) > 1:
+            out[actor] = None
+            continue
+        if not timed:  # no timestamps at all: fall back to file order
+            out[actor] = items[-1][1]
+            continue
+        key = (lambda t: t) if timed[0][0].tzinfo is None else (lambda t: t.astimezone(timezone.utc))
+        out[actor] = max(timed, key=lambda x: key(x[0]))[1]
+    return out
+
+
 def cmd_authority(a) -> int:
-    rows = load_rows(a.log)
+    pairs = load_validated(a.log)  # same validation and duplicate-id checks as analyze
+    rows = [r for r, _ in pairs]
     recs = records_from_decisions(rows)
-    # Current level = the level on each actor's most recent decision (by its latest
-    # timestamp), not whatever row happens to come last in the file.
-    def when(r):
-        ts = [parse_ts(r.get(k)) for k in ("verified_at", "implemented_at", "approved_at", "event_at")]
-        ts = [t.replace(tzinfo=None) if t and t.tzinfo else t for t in ts if t]
-        return max(ts) if ts else datetime.min
-    current = {}
-    for r in sorted((r for r in rows if r.get("decided_by")), key=when):
-        if r.get("actor_level"):
-            current[r["decided_by"]] = r["actor_level"]
+    current = current_levels(pairs)
     out = []
     for actor, rec in sorted(recs.items()):
+        if actor in current and current[actor] is None:
+            out.append({"record": rec.to_dict(), "assessment": {
+                "actor": actor, "current": None, "recommended": None, "action": "indeterminate",
+                "reasons": ["Current level unknown: this actor's records mix timezone-aware and naive timestamps"],
+                "gaps_to_next": []}})
+            continue
         res = assess(rec, current.get(actor) or "L0")
         out.append({"record": rec.to_dict(), "assessment": res.to_dict()})
     if a.json:
@@ -182,11 +213,11 @@ def cmd_authority(a) -> int:
     print(f"{'actor':<10}{'level':>6}{'n':>5}{'rework':>8}{'esc.acc':>9}{'missed':>8}  action")
     for o in out:
         r, s = o["record"], o["assessment"]
-        act = s["action"] + (f" -> {s['recommended']}" if s["action"] != "hold" else "")
+        act = s["action"] + (f" -> {s['recommended']}" if s["action"] in ("promote", "demote") else "")
         acc = "n/a" if r["escalation_accuracy"] is None else f"{r['escalation_accuracy']:.0%}"
-        print(f"{r['actor']:<10}{s['current']:>6}{r['decisions']:>5}{r['rework_rate']:>8.0%}{acc:>9}"
+        print(f"{r['actor']:<10}{s['current'] or '?':>6}{r['decisions']:>5}{r['rework_rate']:>8.0%}{acc:>9}"
               f"{r['missed_escalations']:>8}  {act}")
-        for g in s["gaps_to_next"][:2]:
+        for g in (s["gaps_to_next"][:2] if s["action"] != "indeterminate" else s["reasons"]):
             print(f"{'':<16}gap: {g}")
     return 0
 

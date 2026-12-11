@@ -171,7 +171,7 @@ def test_context_related():
 def test_router_rights_escalation_beats_policy_allow():
     """Review finding G: an allow rule must not bypass a decision-rights escalation."""
     ps = PolicySet({"rules": [{"id": "ok", "when": {"field": "change.kind", "op": "eq", "value": "x"}, "effect": "allow"}]})
-    rr = RightsRegistry({"decision_types": {"sec": {"owner": "o", "escalate_to": "ciso", "escalate_at_tier": "T1"}}})
+    rr = RightsRegistry({"fallback": None, "decision_types": {"sec": {"owner": "o", "escalate_to": "ciso", "escalate_at_tier": "T1"}}})
     req = {"decision_type": "sec", "change": {"kind": "x"},
            "attributes": {"reversibility": "easy", "blast_radius": "service", "data_sensitivity": "none"}}
     r = route(req, "L2", ps, rr)

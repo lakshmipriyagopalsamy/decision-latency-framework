@@ -27,6 +27,7 @@ Measurement rules:
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
@@ -146,6 +147,7 @@ class Decision:
     approvals: List[ApprovalStep] = field(default_factory=list)
     escalations: int = 0
     escalation_appropriate: Optional[bool] = None  # judged after the fact
+    escalation_needed: Optional[bool] = None  # judged: should it have been escalated?
     reworked: bool = False  # decision reversed/redone after implementation
     rework_hours: float = 0.0
     incident: bool = False  # made under production-incident pressure
@@ -264,7 +266,7 @@ class Decision:
         known = {
             "id", "title", "decision_type", "team", "tier", "event_at", "recognized_at",
             "analysis_done_at", "approved_at", "implemented_at", "verified_at", "approvals",
-            "escalations", "escalation_appropriate", "reworked", "rework_hours", "incident",
+            "escalations", "escalation_appropriate", "escalation_needed", "reworked", "rework_hours", "incident",
             "tags", "summary",
         }
         tags = d.get("tags") or []
@@ -275,9 +277,13 @@ class Decision:
         tier = d.get("tier") or None
         if tier is not None and tier not in TIER_VALUES:
             raise ValueError(f"tier {tier!r} must be one of T0, T1, T2, T3")
-        rework_hours = float(d.get("rework_hours") or 0.0)
-        if rework_hours < 0:
-            raise ValueError(f"rework_hours cannot be negative ({rework_hours})")
+        try:
+            rework_hours = float(d.get("rework_hours") or 0.0)
+        except (TypeError, ValueError):
+            raise ValueError(f"rework_hours must be a number, got {d.get('rework_hours')!r}") from None
+        if not math.isfinite(rework_hours) or rework_hours < 0:
+            raise ValueError(f"rework_hours must be finite and non-negative, got {d.get('rework_hours')!r}")
+        escalations = _count(d.get("escalations"), "escalations")
         approvals = d.get("approvals") or []
         if not isinstance(approvals, list):
             raise ValueError("approvals must be a list of steps")
@@ -294,8 +300,9 @@ class Decision:
             implemented_at=parse_ts(d.get("implemented_at")),
             verified_at=parse_ts(d.get("verified_at")),
             approvals=[ApprovalStep.from_dict(a) for a in approvals],
-            escalations=int(d.get("escalations") or 0),
+            escalations=escalations,
             escalation_appropriate=tri_bool(d.get("escalation_appropriate"), "escalation_appropriate"),
+            escalation_needed=tri_bool(d.get("escalation_needed"), "escalation_needed"),
             reworked=bool(tri_bool(d.get("reworked"), "reworked")),
             rework_hours=rework_hours,
             incident=bool(tri_bool(d.get("incident"), "incident")),
@@ -303,6 +310,21 @@ class Decision:
             summary=str(d.get("summary", "")),
             extra={k: v for k, v in d.items() if k not in known},
         )
+
+
+def _count(v: Any, name: str) -> int:
+    """A non-negative whole number (empty means 0)."""
+    if v is None or v == "":
+        return 0
+    if isinstance(v, bool):
+        raise ValueError(f"{name} must be a whole number, got {v!r}")
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        raise ValueError(f"{name} must be a whole number, got {v!r}") from None
+    if not math.isfinite(f) or f < 0 or f != int(f):
+        raise ValueError(f"{name} must be a non-negative whole number, got {v!r}")
+    return int(f)
 
 
 _TRUE = {"1", "true", "yes", "y"}

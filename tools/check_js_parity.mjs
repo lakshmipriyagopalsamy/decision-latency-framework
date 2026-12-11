@@ -93,6 +93,15 @@ for (const [name, rows, fx] of [["sample log", sample, F.sample_log], ["edge-cas
 for (const row of F.invalid_rows) check("invalid rows", throws(() => D.loadDecisions([row])), true, JSON.stringify(row));
 check("invalid rows", throws(() => D.loadDecisions([{ id: "a" }, { id: "a" }])), true, "duplicate id");
 
+// 7. browser-only: stored learner profiles are repaired, never trusted
+const good = D.updateProfile({ learner: "p", level: "L0" }, (() => { const r = new D.Run(lib[DECLAT_GOLDEN[0].scenario]); DECLAT_GOLDEN[0].choices.forEach((c) => r.choose(c)); return r.report(); })());
+check("profile repair", D.normalizeProfile(plain(good)) === null ? "reset" : D.normalizeProfile(plain(good)).level, good.level, "valid profile kept");
+for (const badP of [null, 7, "x", { level: "L9", runs: [] }, { level: "L1", runs: "x" }, { level: "L1", runs: [null] },
+  { level: "L1", runs: [{ scenario: "s", overall: 1, record: { decisions: "3" } }] },
+  { level: "L1", runs: [], last_assessment: { action: "hold", reasons: [], gaps_to_next: null } },
+  { level: "L1", runs: [], last_assessment: "x" }, { learner: 5, level: "L1", runs: [] }])
+  check("profile repair", (() => { const n = D.normalizeProfile(badP); return n.level === "L0" && n.runs.length === 0; })(), true, JSON.stringify(badP));
+
 // 6. CSV import (byte-order mark, quoting, JSON approvals, CSV booleans)
 check("csv import", D.summarize(D.parseCSV(F.csv.text)), F.csv.summary);
 

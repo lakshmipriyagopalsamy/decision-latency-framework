@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+Fixes from a third code review.
+
+- Policy: a missing fact can no longer make an allow rule apply (three-valued logic for allow rules; review and deny rules still fail safe). Skipped allow rules are listed.
+- Authority: a risk-based miss is recorded only when formal authority is known; the authority CLI uses the same validated loader as `analyze` (duplicate ids rejected) and orders each actor's decisions in UTC, reporting an indeterminate level when an actor's records mix timezone styles.
+- Decision log: `rework_hours` must be finite; `escalations` must be a non-negative whole number; `escalation_needed` is a first-class field.
+- Decision rights: the whole document is validated (top-level keys, non-empty types, defined fallback or `fallback: null`, `escalate_to`, finite SLAs).
+- Scenario validator: checks the full structure first and returns messages instead of crashing; rejects boolean rework risk and fractional review loops; the library loader names a file with no id.
+- Summary: separate under-escalation rate (`share_missed`) alongside over-escalation, with their own denominators and a finding; per-component sample sizes; throughput reports its verified count and observation window and flags short windows.
+- Browser: the same changes; stored learner profiles are fully validated before use; footer shows v1.0.1; percentages round the same way as the CLI.
+- Docs: simulation scores are labelled exploratory; DOI guide reflects the live Zenodo setup. CI adds Python 3.9.
+
 ## 1.0.1 (2026-12-10)
 
 Correctness and measurement-integrity release, from two external code reviews

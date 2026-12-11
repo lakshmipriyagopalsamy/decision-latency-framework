@@ -24,6 +24,15 @@ A policy file (YAML or JSON) looks like:
 Effects are combined by severity: deny > require_review > allow.
 If no rule matches, `default_effect` applies (require_review is the safe default).
 
+Missing facts are effect-aware. For require_review and deny rules a missing
+fact fails safe: it never satisfies eq/in/comparisons and always satisfies
+ne/not_in, so `backup_verified ne true` fires when the fact is absent. For
+allow rules a condition that depends on a missing fact is *unknown*, and an
+allow rule applies only when its condition is definitely true: a missing fact
+can never grant automatic approval. (Unknown values propagate through
+all/any/not with three-valued logic.) Skipped allow rules are listed in the
+result's reasons.
+
 Every rule must have an explicit `when`. A rule that should match every
 request must say so with `match_all: true` (and no `when`); an empty or missing
 condition is a load-time error, never an implicit catch-all. The whole policy
@@ -105,13 +114,15 @@ def validate_condition(cond: Any, where: str = "when") -> None:
             raise ValueError(f"{where}: invalid regular expression {val!r}: {e}") from None
 
 
-def _leaf(cond: Dict[str, Any], facts: Dict[str, Any]) -> bool:
+def _leaf(cond: Dict[str, Any], facts: Dict[str, Any], strict: bool = False) -> Optional[bool]:
     op = cond.get("op", "eq")
     actual = get_path(facts, cond["field"])
     expected = cond.get("value")
     if op == "exists":
         return (actual is not _MISSING) == bool(expected if expected is not None else True)
     if actual is _MISSING:
+        if strict:  # allow rules: unknown, never a match by default
+            return None
         # A missing fact is "not equal" to anything: rules like
         # `backup_verified ne true` must fire (fail safe) when the fact is absent.
         return op in ("ne", "not_in")
@@ -144,16 +155,22 @@ def _leaf(cond: Dict[str, Any], facts: Dict[str, Any]) -> bool:
     raise ValueError(f"unknown operator {op!r}")
 
 
-def evaluate_condition(cond: Optional[Dict[str, Any]], facts: Dict[str, Any]) -> bool:
+def evaluate_condition(cond: Optional[Dict[str, Any]], facts: Dict[str, Any], strict: bool = False) -> Optional[bool]:
+    """Evaluate a condition. With strict=True (used for allow rules) a leaf on a
+    missing fact is None (unknown) and None propagates with three-valued logic;
+    otherwise the result is always True or False."""
     if not cond:
         raise ValueError("empty condition: declare match_all: true for an unconditional rule")
     if "all" in cond:
-        return all(evaluate_condition(c, facts) for c in cond["all"])
+        vals = [evaluate_condition(c, facts, strict) for c in cond["all"]]
+        return False if False in vals else (None if None in vals else True)
     if "any" in cond:
-        return any(evaluate_condition(c, facts) for c in cond["any"])
+        vals = [evaluate_condition(c, facts, strict) for c in cond["any"]]
+        return True if True in vals else (None if None in vals else False)
     if "not" in cond:
-        return not evaluate_condition(cond["not"], facts)
-    return _leaf(cond, facts)
+        v = evaluate_condition(cond["not"], facts, strict)
+        return None if v is None else not v
+    return _leaf(cond, facts, strict)
 
 
 @dataclass
@@ -222,20 +239,24 @@ class PolicySet:
             if "context" in r and not isinstance(r["context"], str):
                 raise ValueError(f"{label}: context must be a string")
 
-    def _matches(self, r: Dict[str, Any], facts: Dict[str, Any]) -> bool:
+    def _matches(self, r: Dict[str, Any], facts: Dict[str, Any]) -> Optional[bool]:
+        """True / False, or None for an allow rule whose condition is unknown."""
         if r.get("match_all") is True:
             return True
         try:
-            return evaluate_condition(r["when"], facts)
+            return evaluate_condition(r["when"], facts, strict=r["effect"] == "allow")
         except ValueError as e:
             raise ValueError(f"rule {r['id']!r}: {e}") from None
 
     def evaluate(self, facts: Dict[str, Any]) -> PolicyResult:
-        hits = [r for r in self.rules if self._matches(r, facts)]
+        verdicts = [(r, self._matches(r, facts)) for r in self.rules]
+        hits = [r for r, v in verdicts if v is True]
+        skipped = [f"[allow not applied] {r['id']}: depends on a fact that was not provided"
+                   for r, v in verdicts if v is None]
         if not hits:
             return PolicyResult(
                 effect=self.default_effect,
-                reasons=[f"No policy matched; default '{self.default_effect}' applies"],
+                reasons=[f"No policy matched; default '{self.default_effect}' applies"] + skipped,
                 defaulted=True,
             )
         effect = max((r["effect"] for r in hits), key=EFFECT_RANK.get)
@@ -249,4 +270,5 @@ class PolicySet:
                         res.reviewers.append(rv)
                 if r.get("context") and r["context"] not in res.context:
                     res.context.append(r["context"])
+        res.reasons += skipped
         return res

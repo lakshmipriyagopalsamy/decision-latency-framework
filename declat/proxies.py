@@ -76,7 +76,10 @@ def summarize(decisions: List[Decision]) -> Dict[str, Any]:
     open_ = [d for d in valid if not d.complete]
 
     totals = [d.total_latency for d in complete]
-    comp_medians = {p: percentile([getattr(d, p) for d in valid if getattr(d, p) is not None], 0.5) for p in PHASES}
+    # Medians use every valid decision that observed the component (in-progress
+    # ones included), so each has its own sample size, reported alongside.
+    comp_obs = {p: [getattr(d, p) for d in valid if getattr(d, p) is not None] for p in PHASES}
+    comp_medians = {p: percentile(v, 0.5) for p, v in comp_obs.items()}
 
     cohort = [d for d in complete if d.total_latency and all(getattr(d, p) is not None for p in PHASES)]
     cohort_total = sum(d.total_latency for d in cohort)
@@ -99,8 +102,17 @@ def summarize(decisions: List[Decision]) -> Dict[str, Any]:
     ]
 
     esc_total = sum(d.escalations for d in valid)
+    # Two separate judged populations, never combined:
+    #  * escalated decisions a person rated -> share inappropriate (over-escalation)
+    #  * non-escalated decisions a person rated -> share missed (under-escalation);
+    #    escalation_needed, else escalation_appropriate read as "would have been right"
     judged = [d for d in valid if d.escalations and d.escalation_appropriate is not None]
     inappropriate = [d for d in judged if d.escalation_appropriate is False]
+
+    def _needed(d):
+        return d.escalation_needed if d.escalation_needed is not None else d.escalation_appropriate
+    judged_quiet = [d for d in valid if not d.escalations and _needed(d) is not None]
+    missed = [d for d in judged_quiet if _needed(d)]
 
     reworked = [d for d in valid if d.reworked]
 
@@ -123,7 +135,10 @@ def summarize(decisions: List[Decision]) -> Dict[str, Any]:
     times = [d.verified_at for d in complete]
     comparable = len({t.tzinfo is None for t in times}) <= 1
     times = sorted(times) if comparable else []
-    weeks = max(1.0, (times[-1] - times[0]) / timedelta(weeks=1)) if len(times) > 1 else 1.0
+    window_weeks = (times[-1] - times[0]) / timedelta(weeks=1) if len(times) > 1 else 0.0
+    # Convention: the rate's denominator is at least one week, so a burst of
+    # decisions on one day is not extrapolated. The window and count are reported.
+    weeks = max(1.0, window_weeks)
 
     stages = defaultdict(int)
     for d in open_:
@@ -143,6 +158,12 @@ def summarize(decisions: List[Decision]) -> Dict[str, Any]:
             "note": "Censored: not yet verified, so not part of decision latency percentiles",
         },
         "throughput_per_week": _r(len(times) / weeks) if comparable else None,
+        "throughput": {
+            "verified_decisions": len(complete),
+            "observation_window_days": _r(window_weeks * 7) if comparable else None,
+            "basis": "verified decisions / max(1 week, first-to-last verification window)",
+            "short_window": comparable and window_weeks < 1.0,
+        },
         "decision_latency_hours": {
             "basis": f"{len(complete)} complete decisions",
             "median": _r(percentile(totals, 0.5)),
@@ -150,6 +171,7 @@ def summarize(decisions: List[Decision]) -> Dict[str, Any]:
             "p90": _r(percentile(totals, 0.9)),
         },
         "components_median_hours": {p: _r(v) for p, v in comp_medians.items()},
+        "components_sample_sizes": {p: len(v) for p, v in comp_obs.items()},
         "attribution_cohort": len(cohort),
         "components_share": comp_share,
         "components_share_time_weighted": comp_share_tw,
@@ -172,9 +194,12 @@ def summarize(decisions: List[Decision]) -> Dict[str, Any]:
         },
         "escalation_frequency": {
             "per_decision": _r(esc_total / len(valid), 3) if valid else None,
-            "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+            "basis": ("per_decision counts escalation events; share_inappropriate is over escalated decisions a person "
+                      "judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose"),
             "judged": len(judged),
             "share_inappropriate": _r(len(inappropriate) / len(judged), 3) if judged else None,
+            "judged_not_escalated": len(judged_quiet),
+            "share_missed": _r(len(missed) / len(judged_quiet), 3) if judged_quiet else None,
         },
         "rework_churn": {
             "rate": _r(len(reworked) / len(valid), 3) if valid else None,
@@ -217,6 +242,7 @@ def diagnose(summary: Dict[str, Any], thresholds: Optional[Dict[str, float]] = N
         "loops_mean": 2.0,
         "escalation_per_decision": 0.3,
         "inappropriate_escalation": 0.25,
+        "missed_escalation": 0.1,
         "rework_rate": 0.15,
         "sla_breach": 0.3,
         "incident_coord_share": 0.4,
@@ -264,6 +290,13 @@ def diagnose(summary: Dict[str, Any], thresholds: Optional[Dict[str, float]] = N
             "signal": f"{ef['share_inappropriate']:.0%} of escalations judged unnecessary or late",
             "pattern": "Progressive authority: calibrate who can decide what from track record",
             "severity": "medium",
+        })
+
+    if ef.get("share_missed") is not None and ef["share_missed"] > t["missed_escalation"]:
+        out.append({
+            "signal": f"{ef['share_missed']:.0%} of non-escalated decisions were judged to need escalation",
+            "pattern": "Progressive authority and decision rights: make escalation triggers explicit for novel or uncertain calls",
+            "severity": "high",
         })
 
     rc = summary["rework_churn"]

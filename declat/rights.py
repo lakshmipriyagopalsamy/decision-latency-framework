@@ -10,6 +10,8 @@ established guardrails.
 """
 from __future__ import annotations
 
+import math
+
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
@@ -60,13 +62,22 @@ class RightsRegistry:
 
     escalation_sla_hours is informational metadata: the toolkit reports it in
     routes and briefs but does not enforce escalation deadlines.
+
+    The fallback decision type (default "general") must be defined, so an
+    unknown decision type is caught at load time rather than at routing. Set
+    `fallback: null` to disable the fallback: unknown types then raise.
     """
 
     def __init__(self, spec: Dict[str, Any]):
         self.rights: Dict[str, DecisionRight] = {}
-        types = spec.get("decision_types") or {}
-        if not isinstance(types, dict):
-            raise ValueError("decision_types must be a mapping")
+        if not isinstance(spec, dict):
+            raise ValueError("the rights document must be a mapping")
+        unknown_top = set(spec) - {"decision_types", "fallback", "version", "description"}
+        if unknown_top:
+            raise ValueError(f"unexpected top-level key(s) {sorted(unknown_top)}; expected decision_types, fallback")
+        types = spec.get("decision_types")
+        if not isinstance(types, dict) or not types:
+            raise ValueError("decision_types must be a non-empty mapping")
         for name, d in types.items():
             where = f"decision type {name!r}"
             if not isinstance(d, dict):
@@ -76,11 +87,18 @@ class RightsRegistry:
             esc_tier = d.get("escalate_at_tier", "T3")
             if esc_tier not in TIERS:
                 raise ValueError(f"{where}: escalate_at_tier {esc_tier!r} must be one of {list(TIERS)}")
-            if d.get("escalate_at_tier") and not d.get("escalate_to"):
+            esc_to = d.get("escalate_to")
+            if esc_to is not None and (not isinstance(esc_to, str) or not esc_to.strip()):
+                raise ValueError(f"{where}: escalate_to must be a non-empty name")
+            if d.get("escalate_at_tier") and not esc_to:
                 raise ValueError(f"{where}: escalate_at_tier is set but escalate_to is missing")
-            sla = float(d.get("escalation_sla_hours", 48))
-            if sla <= 0:
-                raise ValueError(f"{where}: escalation_sla_hours must be positive")
+            raw_sla = d.get("escalation_sla_hours", 48)
+            try:
+                sla = float(raw_sla) if not isinstance(raw_sla, bool) else float("nan")
+            except (TypeError, ValueError):
+                sla = float("nan")
+            if not math.isfinite(sla) or sla <= 0:
+                raise ValueError(f"{where}: escalation_sla_hours must be a positive number, got {raw_sla!r}")
             extra = set(d) - {"owner", "description", "consult", "inform", "escalate_to", "escalate_at_tier", "escalation_sla_hours"}
             if extra:
                 raise ValueError(f"{where}: unexpected key(s) {sorted(extra)}")
@@ -95,8 +113,9 @@ class RightsRegistry:
                 escalation_sla_hours=sla,
             )
         self.fallback = spec.get("fallback", "general")
-        if "fallback" in spec and self.fallback not in self.rights:
-            raise ValueError(f"fallback {self.fallback!r} is not a defined decision type")
+        if self.fallback is not None and self.fallback not in self.rights:
+            raise ValueError(f"fallback {self.fallback!r} is not a defined decision type; "
+                             "define it, or set fallback: null to reject unknown decision types")
 
     def lookup(self, decision_type: str) -> DecisionRight:
         if decision_type in self.rights:

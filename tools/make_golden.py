@@ -168,6 +168,11 @@ EDGE_LOG = [
     # approval steps out of order: excluded
     {"id": "x3", "decision_type": "config", "team": "web", "event_at": "2026-03-15T09:00", "verified_at": "2026-03-16T09:00",
      "approvals": [A("2026-03-15T12:00", "2026-03-15T11:00", "2026-03-15T13:00")]},
+    # not escalated, judged afterwards: under-escalation evidence
+    {"id": "q1", "decision_type": "config", "team": "sre", "tier": "T1", "event_at": "2026-03-17T09:00",
+     "verified_at": "2026-03-17T12:00", "escalation_needed": "true"},
+    {"id": "q2", "decision_type": "config", "team": "sre", "tier": "T1", "event_at": "2026-03-18T09:00",
+     "verified_at": "2026-03-18T10:00", "escalations": 0, "escalation_appropriate": "false"},
     # date-only and space-separated timestamps
     {"id": "d1", "decision_type": "docs", "team": "web", "tier": "T0", "event_at": "2026-03-20", "verified_at": "2026-03-20 06:00",
      "reworked": "FALSE", "escalations": "0"},
@@ -176,7 +181,18 @@ INVALID_ROWS = [
     {"id": ""}, {"id": "a", "tier": "T9"}, {"id": "a", "reworked": "maybe"}, {"id": "a", "rework_hours": -1},
     {"id": "a", "approvals": [{"approver": "x", "outcome": "lgtm"}]}, {"id": "a", "event_at": "yesterday"},
     {"id": "a", "approvals": "not json"}, {"id": "a", "escalation_appropriate": "sort of"},
+    {"id": "a", "rework_hours": "inf"}, {"id": "a", "rework_hours": "nan"}, {"id": "a", "escalations": -1},
+    {"id": "a", "escalations": 1.5}, {"id": "a", "escalations": "two"}, {"id": "a", "escalation_needed": "perhaps"},
 ]
+
+
+def _check_invalid():
+    for r in INVALID_ROWS:
+        try:
+            Decision.from_dict(r)
+        except ValueError:
+            continue
+        raise SystemExit(f"INVALID_ROWS entry is accepted by Python: {r}")
 
 
 def log_fixture(rows):
@@ -217,6 +233,7 @@ def profile_progression(golden):
 
 
 def build():
+    _check_invalid()
     golden = golden_runs()
     sample = json.loads((ROOT / "examples" / "sample-decisions.json").read_text())
     fixtures = {

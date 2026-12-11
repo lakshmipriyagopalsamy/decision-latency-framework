@@ -20,12 +20,12 @@
 | `implemented_at` | timestamp | Change deployed or enacted |
 | `verified_at` | timestamp | Outcome confirmed |
 | `approvals` | list (JSON string in CSV) | One object per hand-off: `approver`, `submitted_at`, `started_at`, `completed_at`, `outcome` (`approved`, `changes_requested`, `rejected` or `escalated`) |
-| `escalations` | int | Number of escalations |
+| `escalations` | whole number ≥ 0 | Number of escalations |
 | `escalation_appropriate` | bool / empty | Judged after the fact (ideally by a blind rater). For an escalated decision: was escalating right? For one not escalated: would escalating have been right? |
 | `escalation_needed` | bool / empty | Judged after the fact: should this decision have been escalated? Takes precedence for decisions that were not escalated |
 | `escalated` | bool | Used by `declat authority` |
-| `decided_by`, `actor_level` | string, L0–L4 | Used by `declat authority` |
-| `reworked`, `rework_hours` | bool, number | Decision reversed or redone, and the cost |
+| `decided_by`, `actor_level` | string, L0–L4 | Used by `declat authority`, which validates the log like `analyze` (including duplicate ids) and takes each actor's current level from their latest decision |
+| `reworked`, `rework_hours` | bool, finite number ≥ 0 | Decision reversed or redone, and the cost |
 | `incident` | bool | Made under production-incident pressure |
 | `tags` | list or comma-separated | Bucketing (`--by tag`) and context synthesis |
 

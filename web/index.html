@@ -211,7 +211,7 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--rule)}
   <p class="small mute">The tier matrix, targets, loop caps, ladder criteria and scoring weights are configurable defaults of this implementation. They operationalise the paper's concepts and are not empirical values from it.</p>
 </div></section>
 </main>
-<footer class="band"><div class="wrap">Decision Latency Framework toolkit v1.0.0 · code MIT, playbook and scenarios CC BY 4.0 · Scenario organisations are fictional.</div></footer>
+<footer class="band"><div class="wrap">Decision Latency Framework toolkit v1.0.1 · code MIT, playbook and scenarios CC BY 4.0 · Scenario organisations are fictional.</div></footer>
 
 <script src="engine.js"></script>
 <script src="scenarios.js"></script>
@@ -222,7 +222,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const TC = { T0: "var(--t0)", T1: "var(--t1)", T2: "var(--t2)", T3: "var(--t3)" };
 const hrs = (x) => x == null ? "n/a" : x < 1 ? Math.round(x * 60) + " min" : x < 48 ? x.toFixed(1) + " h" : (x / 24).toFixed(1) + " d";
-const pc = (x) => x == null ? "n/a" : Math.round(x * 100) + "%";
+const pc = (x) => x == null ? "n/a" : D.pct(x);  // same rounding as the CLI
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 async function copy(text, btn) { try { await navigator.clipboard.writeText(text); btn.textContent = "Copied"; } catch { btn.textContent = "Copy blocked: select the text instead"; } }
 
@@ -399,9 +399,10 @@ function analyse(list, source) {
       <div><b>${E.per_decision == null ? "n/a" : E.per_decision.toFixed(2)}</b><span>escalations per decision</span></div><div><b>${pc(s.rework_churn.rate)}</b><span>rework churn</span></div></div>
     <h3>Share of a typical decision's time by component</h3>
     ${s.attribution_cohort ? `<div class="stackbar">${D.PHASES.map((p) => `<i style="width:${(share[p] || 0) * 100}%;background:${PC[p]}" title="${p}"></i>`).join("")}</div>
-    <div class="legend">${D.PHASES.map((p) => `<span style="--c:${PC[p]}">${p.replace(/_/g, " ")} ${pc(share[p])} · median ${hrs(s.components_median_hours[p])}</span>`).join("")}</div>
+    <div class="legend">${D.PHASES.map((p) => `<span style="--c:${PC[p]}">${p.replace(/_/g, " ")} ${pc(share[p])} · median ${hrs(s.components_median_hours[p])} (n=${s.components_sample_sizes[p]})</span>`).join("")}</div>
     <p class="small mute">Shares are the average of each decision's own split, over the ${s.attribution_cohort} complete decisions with all five timestamps. Weighted by time instead, ${esc(dom.replace(/_/g, " "))} is ${pc(s.components_share_time_weighted[dom])}. Medians are per component and do not add up to the median latency.</p>`
       : `<p class="small">No complete decision has all five timestamps, so time cannot be attributed to components.</p>`}
+    <p class="small mute">Escalation quality: ${E.share_inappropriate == null ? "no escalations judged" : `${pc(E.share_inappropriate)} of ${E.judged} judged escalations were unnecessary`}; ${E.share_missed == null ? "no non-escalated decisions judged" : `${pc(E.share_missed)} of ${E.judged_not_escalated} judged non-escalated decisions needed escalation`}. Throughput ${s.throughput_per_week == null ? "n/a" : s.throughput_per_week + "/week"} (${s.throughput.verified_decisions} verified${s.throughput.observation_window_days == null ? "" : " over " + s.throughput.observation_window_days + " days"}).</p>
     ${Q.decisions_with_unknown_timing ? `<p class="small mute">${Q.decisions_with_unknown_timing} decision(s) with approvals lack a review start time, so their queue and review split is unknown and left out.</p>` : ""}
     ${I.count ? `<p class="small" style="margin-top:12px">Incident decisions: ${I.count} (${I.complete} complete), median ${hrs(I.median_latency_hours)}; ${I.coordination_share == null ? "" : pc(I.coordination_share) + " of incident decision time is coordination."}</p>` : ""}
     <h3 style="margin:22px 0 4px">Findings and the pattern that addresses each</h3>

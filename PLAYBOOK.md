@@ -181,7 +181,7 @@ Every choice carries **effects** in the framework's own terms. A run is scored o
 | Outcome | 1 − mean rework risk of choices | Rework churn |
 | Reasoning | The written rationale covers reversibility, consequence, ownership, evidence and verification (any 3 of 5 = full marks) | Decision record quality |
 
-Proficiency levels: **Emerging** (< 0.5), **Developing** (0.5–0.8), **Day-one ready** (≥ 0.8).
+Proficiency levels: **Emerging** (< 0.5), **Developing** (0.5–0.8), **Day-one ready** (≥ 0.8). These labels are practice feedback from authored scenarios, not a validated competency measure: until scores are tested against independent expert judgment (§5.2, H5), use them to start a conversation with an assessor, never as a hiring or promotion criterion on their own.
 
 Three design principles are built in:
 

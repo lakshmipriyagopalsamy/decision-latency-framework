@@ -1759,6 +1759,12 @@
     "note": "Censored: not yet verified, so not part of decision latency percentiles"
    },
    "throughput_per_week": 8.26,
+   "throughput": {
+    "verified_decisions": 160,
+    "observation_window_days": 135.51,
+    "basis": "verified decisions / max(1 week, first-to-last verification window)",
+    "short_window": false
+   },
    "decision_latency_hours": {
     "basis": "160 complete decisions",
     "median": 84.03,
@@ -1771,6 +1777,13 @@
     "coordination_approval": 42.64,
     "implementation_delay": 7.05,
     "verification_delay": 19.97
+   },
+   "components_sample_sizes": {
+    "recognition_lag": 160,
+    "analysis_time": 160,
+    "coordination_approval": 160,
+    "implementation_delay": 160,
+    "verification_delay": 160
    },
    "attribution_cohort": 160,
    "components_share": {
@@ -1806,9 +1819,11 @@
    },
    "escalation_frequency": {
     "per_decision": 0.556,
-    "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+    "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
     "judged": 89,
-    "share_inappropriate": 0.045
+    "share_inappropriate": 0.045,
+    "judged_not_escalated": 0,
+    "share_missed": null
    },
    "rework_churn": {
     "rate": 0.138,
@@ -1870,6 +1885,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 1.47,
+     "throughput": {
+      "verified_decisions": 28,
+      "observation_window_days": 133.15,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "28 complete decisions",
       "median": 276.88,
@@ -1882,6 +1903,13 @@
       "coordination_approval": 216.11,
       "implementation_delay": 10.98,
       "verification_delay": 30.28
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 28,
+      "analysis_time": 28,
+      "coordination_approval": 28,
+      "implementation_delay": 28,
+      "verification_delay": 28
      },
      "attribution_cohort": 28,
      "components_share": {
@@ -1917,9 +1945,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.643,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 18,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.143,
@@ -1952,6 +1982,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 2.3,
+     "throughput": {
+      "verified_decisions": 33,
+      "observation_window_days": 100.58,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "33 complete decisions",
       "median": 19.4,
@@ -1964,6 +2000,13 @@
       "coordination_approval": 16.97,
       "implementation_delay": 0.52,
       "verification_delay": 0.69
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 33,
+      "analysis_time": 33,
+      "coordination_approval": 33,
+      "implementation_delay": 33,
+      "verification_delay": 33
      },
      "attribution_cohort": 33,
      "components_share": {
@@ -1999,9 +2042,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.515,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 17,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.03,
@@ -2034,6 +2079,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 1.45,
+     "throughput": {
+      "verified_decisions": 22,
+      "observation_window_days": 105.86,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "22 complete decisions",
       "median": 75.79,
@@ -2046,6 +2097,13 @@
       "coordination_approval": 13.73,
       "implementation_delay": 8.5,
       "verification_delay": 27.53
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 22,
+      "analysis_time": 22,
+      "coordination_approval": 22,
+      "implementation_delay": 22,
+      "verification_delay": 22
      },
      "attribution_cohort": 22,
      "components_share": {
@@ -2081,9 +2139,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.5,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 11,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.318,
@@ -2116,6 +2176,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 1.29,
+     "throughput": {
+      "verified_decisions": 23,
+      "observation_window_days": 124.67,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "23 complete decisions",
       "median": 185.02,
@@ -2128,6 +2194,13 @@
       "coordination_approval": 120.3,
       "implementation_delay": 10.41,
       "verification_delay": 36.88
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 23,
+      "analysis_time": 23,
+      "coordination_approval": 23,
+      "implementation_delay": 23,
+      "verification_delay": 23
      },
      "attribution_cohort": 23,
      "components_share": {
@@ -2163,9 +2236,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.652,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 15,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.217,
@@ -2198,6 +2273,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 1.68,
+     "throughput": {
+      "verified_decisions": 27,
+      "observation_window_days": 112.39,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "27 complete decisions",
       "median": 58.8,
@@ -2210,6 +2291,13 @@
       "coordination_approval": 8.07,
       "implementation_delay": 7.57,
       "verification_delay": 24.46
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 27,
+      "analysis_time": 27,
+      "coordination_approval": 27,
+      "implementation_delay": 27,
+      "verification_delay": 27
      },
      "attribution_cohort": 27,
      "components_share": {
@@ -2245,9 +2333,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.407,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 11,
-      "share_inappropriate": 0.091
+      "share_inappropriate": 0.091,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.074,
@@ -2280,6 +2370,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 1.46,
+     "throughput": {
+      "verified_decisions": 27,
+      "observation_window_days": 129.26,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "27 complete decisions",
       "median": 195.38,
@@ -2292,6 +2388,13 @@
       "coordination_approval": 127.89,
       "implementation_delay": 11.7,
       "verification_delay": 21.11
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 27,
+      "analysis_time": 27,
+      "coordination_approval": 27,
+      "implementation_delay": 27,
+      "verification_delay": 27
      },
      "attribution_cohort": 27,
      "components_share": {
@@ -2327,9 +2430,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.63,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 17,
-      "share_inappropriate": 0.176
+      "share_inappropriate": 0.176,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.111,
@@ -2364,6 +2469,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 1.76,
+     "throughput": {
+      "verified_decisions": 32,
+      "observation_window_days": 127.27,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "32 complete decisions",
       "median": 134.65,
@@ -2376,6 +2487,13 @@
       "coordination_approval": 73.13,
       "implementation_delay": 6.65,
       "verification_delay": 18.15
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 32,
+      "analysis_time": 32,
+      "coordination_approval": 32,
+      "implementation_delay": 32,
+      "verification_delay": 32
      },
      "attribution_cohort": 32,
      "components_share": {
@@ -2411,9 +2529,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.531,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 17,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.156,
@@ -2446,6 +2566,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 1.75,
+     "throughput": {
+      "verified_decisions": 28,
+      "observation_window_days": 112.1,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "28 complete decisions",
       "median": 58.79,
@@ -2458,6 +2584,13 @@
       "coordination_approval": 23.49,
       "implementation_delay": 7.47,
       "verification_delay": 17.57
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 28,
+      "analysis_time": 28,
+      "coordination_approval": 28,
+      "implementation_delay": 28,
+      "verification_delay": 28
      },
      "attribution_cohort": 28,
      "components_share": {
@@ -2493,9 +2626,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.286,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 8,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.107,
@@ -2528,6 +2663,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 2.01,
+     "throughput": {
+      "verified_decisions": 38,
+      "observation_window_days": 132.45,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "38 complete decisions",
       "median": 104.54,
@@ -2540,6 +2681,13 @@
       "coordination_approval": 52.77,
       "implementation_delay": 6.18,
       "verification_delay": 25.02
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 38,
+      "analysis_time": 38,
+      "coordination_approval": 38,
+      "implementation_delay": 38,
+      "verification_delay": 38
      },
      "attribution_cohort": 38,
      "components_share": {
@@ -2575,9 +2723,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.605,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 23,
-      "share_inappropriate": 0.043
+      "share_inappropriate": 0.043,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.079,
@@ -2610,6 +2760,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 1.42,
+     "throughput": {
+      "verified_decisions": 26,
+      "observation_window_days": 128.29,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "26 complete decisions",
       "median": 141.23,
@@ -2622,6 +2778,13 @@
       "coordination_approval": 71.75,
       "implementation_delay": 7.45,
       "verification_delay": 30.7
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 26,
+      "analysis_time": 26,
+      "coordination_approval": 26,
+      "implementation_delay": 26,
+      "verification_delay": 26
      },
      "attribution_cohort": 26,
      "components_share": {
@@ -2657,9 +2820,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.769,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 20,
-      "share_inappropriate": 0.05
+      "share_inappropriate": 0.05,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.192,
@@ -2692,6 +2857,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 2.23,
+     "throughput": {
+      "verified_decisions": 36,
+      "observation_window_days": 113.02,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "36 complete decisions",
       "median": 73.53,
@@ -2704,6 +2875,13 @@
       "coordination_approval": 39.82,
       "implementation_delay": 8.79,
       "verification_delay": 13.37
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 36,
+      "analysis_time": 36,
+      "coordination_approval": 36,
+      "implementation_delay": 36,
+      "verification_delay": 36
      },
      "attribution_cohort": 36,
      "components_share": {
@@ -2739,9 +2917,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.583,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 21,
-      "share_inappropriate": 0.095
+      "share_inappropriate": 0.095,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.167,
@@ -2776,6 +2956,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.69,
+     "throughput": {
+      "verified_decisions": 9,
+      "observation_window_days": 91.96,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "9 complete decisions",
       "median": 41.39,
@@ -2788,6 +2974,13 @@
       "coordination_approval": 0.0,
       "implementation_delay": 4.64,
       "verification_delay": 26.67
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 9,
+      "analysis_time": 9,
+      "coordination_approval": 9,
+      "implementation_delay": 9,
+      "verification_delay": 9
      },
      "attribution_cohort": 9,
      "components_share": {
@@ -2823,9 +3016,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.111,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 1,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.0,
@@ -2858,6 +3053,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 3.15,
+     "throughput": {
+      "verified_decisions": 52,
+      "observation_window_days": 115.41,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "52 complete decisions",
       "median": 55.32,
@@ -2870,6 +3071,13 @@
       "coordination_approval": 7.02,
       "implementation_delay": 7.09,
       "verification_delay": 14.78
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 52,
+      "analysis_time": 52,
+      "coordination_approval": 52,
+      "implementation_delay": 52,
+      "verification_delay": 52
      },
      "attribution_cohort": 52,
      "components_share": {
@@ -2905,9 +3113,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.423,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 22,
-      "share_inappropriate": 0.136
+      "share_inappropriate": 0.136,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.135,
@@ -2940,6 +3150,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 4.15,
+     "throughput": {
+      "verified_decisions": 72,
+      "observation_window_days": 121.34,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "72 complete decisions",
       "median": 157.21,
@@ -2952,6 +3168,13 @@
       "coordination_approval": 108.32,
       "implementation_delay": 6.26,
       "verification_delay": 14.73
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 72,
+      "analysis_time": 72,
+      "coordination_approval": 72,
+      "implementation_delay": 72,
+      "verification_delay": 72
      },
      "attribution_cohort": 72,
      "components_share": {
@@ -2987,9 +3210,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.597,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 43,
-      "share_inappropriate": 0.023
+      "share_inappropriate": 0.023,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.181,
@@ -3022,6 +3247,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 1.51,
+     "throughput": {
+      "verified_decisions": 27,
+      "observation_window_days": 125.17,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "27 complete decisions",
       "median": 508.9,
@@ -3034,6 +3265,13 @@
       "coordination_approval": 430.82,
       "implementation_delay": 9.5,
       "verification_delay": 35.93
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 27,
+      "analysis_time": 27,
+      "coordination_approval": 27,
+      "implementation_delay": 27,
+      "verification_delay": 27
      },
      "attribution_cohort": 27,
      "components_share": {
@@ -3069,9 +3307,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.852,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 23,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.074,
@@ -3106,6 +3346,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.53,
+     "throughput": {
+      "verified_decisions": 10,
+      "observation_window_days": 133.15,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "10 complete decisions",
       "median": 268.49,
@@ -3118,6 +3364,13 @@
       "coordination_approval": 209.72,
       "implementation_delay": 15.34,
       "verification_delay": 19.61
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 10,
+      "analysis_time": 10,
+      "coordination_approval": 10,
+      "implementation_delay": 10,
+      "verification_delay": 10
      },
      "attribution_cohort": 10,
      "components_share": {
@@ -3153,9 +3406,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.7,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 7,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.1,
@@ -3188,6 +3443,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.7,
+     "throughput": {
+      "verified_decisions": 10,
+      "observation_window_days": 99.56,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "10 complete decisions",
       "median": 199.26,
@@ -3200,6 +3461,13 @@
       "coordination_approval": 143.2,
       "implementation_delay": 8.84,
       "verification_delay": 36.35
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 10,
+      "analysis_time": 10,
+      "coordination_approval": 10,
+      "implementation_delay": 10,
+      "verification_delay": 10
      },
      "attribution_cohort": 10,
      "components_share": {
@@ -3235,9 +3503,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.5,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 5,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.2,
@@ -3270,6 +3540,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.94,
+     "throughput": {
+      "verified_decisions": 12,
+      "observation_window_days": 89.77,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "12 complete decisions",
       "median": 11.96,
@@ -3282,6 +3558,13 @@
       "coordination_approval": 9.02,
       "implementation_delay": 0.52,
       "verification_delay": 0.53
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 12,
+      "analysis_time": 12,
+      "coordination_approval": 12,
+      "implementation_delay": 12,
+      "verification_delay": 12
      },
      "attribution_cohort": 12,
      "components_share": {
@@ -3317,9 +3600,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.5,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 6,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.083,
@@ -3352,6 +3637,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.67,
+     "throughput": {
+      "verified_decisions": 7,
+      "observation_window_days": 72.69,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "7 complete decisions",
       "median": 55.75,
@@ -3364,6 +3655,13 @@
       "coordination_approval": 11.54,
       "implementation_delay": 4.64,
       "verification_delay": 14.66
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 7,
+      "analysis_time": 7,
+      "coordination_approval": 7,
+      "implementation_delay": 7,
+      "verification_delay": 7
      },
      "attribution_cohort": 7,
      "components_share": {
@@ -3399,9 +3697,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.571,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 4,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.143,
@@ -3434,6 +3734,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.38,
+     "throughput": {
+      "verified_decisions": 2,
+      "observation_window_days": 37.31,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "2 complete decisions",
       "median": 58.26,
@@ -3446,6 +3752,13 @@
       "coordination_approval": 5.47,
       "implementation_delay": 4.82,
       "verification_delay": 35.33
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 2,
+      "analysis_time": 2,
+      "coordination_approval": 2,
+      "implementation_delay": 2,
+      "verification_delay": 2
      },
      "attribution_cohort": 2,
      "components_share": {
@@ -3481,9 +3794,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.5,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 1,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 1.0,
@@ -3516,6 +3831,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.71,
+     "throughput": {
+      "verified_decisions": 7,
+      "observation_window_days": 69.48,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "7 complete decisions",
       "median": 67.44,
@@ -3528,6 +3849,13 @@
       "coordination_approval": 5.72,
       "implementation_delay": 8.81,
       "verification_delay": 29.95
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 7,
+      "analysis_time": 7,
+      "coordination_approval": 7,
+      "implementation_delay": 7,
+      "verification_delay": 7
      },
      "attribution_cohort": 7,
      "components_share": {
@@ -3563,9 +3891,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.286,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 2,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.0,
@@ -3598,6 +3928,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 1.0,
+     "throughput": {
+      "verified_decisions": 1,
+      "observation_window_days": 0.0,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": true
+     },
      "decision_latency_hours": {
       "basis": "1 complete decisions",
       "median": 278.69,
@@ -3610,6 +3946,13 @@
       "coordination_approval": 226.75,
       "implementation_delay": 8.44,
       "verification_delay": 23.43
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 1,
+      "analysis_time": 1,
+      "coordination_approval": 1,
+      "implementation_delay": 1,
+      "verification_delay": 1
      },
      "attribution_cohort": 1,
      "components_share": {
@@ -3645,9 +3988,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.0,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 0,
-      "share_inappropriate": null
+      "share_inappropriate": null,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.0,
@@ -3680,6 +4025,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.42,
+     "throughput": {
+      "verified_decisions": 6,
+      "observation_window_days": 100.58,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "6 complete decisions",
       "median": 16.89,
@@ -3692,6 +4043,13 @@
       "coordination_approval": 14.01,
       "implementation_delay": 0.68,
       "verification_delay": 0.96
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 6,
+      "analysis_time": 6,
+      "coordination_approval": 6,
+      "implementation_delay": 6,
+      "verification_delay": 6
      },
      "attribution_cohort": 6,
      "components_share": {
@@ -3727,9 +4085,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.5,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 3,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.0,
@@ -3762,6 +4122,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 1.0,
+     "throughput": {
+      "verified_decisions": 1,
+      "observation_window_days": 0.0,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": true
+     },
      "decision_latency_hours": {
       "basis": "1 complete decisions",
       "median": 278.69,
@@ -3774,6 +4140,13 @@
       "coordination_approval": 226.75,
       "implementation_delay": 8.44,
       "verification_delay": 23.43
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 1,
+      "analysis_time": 1,
+      "coordination_approval": 1,
+      "implementation_delay": 1,
+      "verification_delay": 1
      },
      "attribution_cohort": 1,
      "components_share": {
@@ -3809,9 +4182,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.0,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 0,
-      "share_inappropriate": null
+      "share_inappropriate": null,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.0,
@@ -3844,6 +4219,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.71,
+     "throughput": {
+      "verified_decisions": 7,
+      "observation_window_days": 69.04,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "7 complete decisions",
       "median": 404.72,
@@ -3856,6 +4237,13 @@
       "coordination_approval": 306.67,
       "implementation_delay": 11.44,
       "verification_delay": 34.22
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 7,
+      "analysis_time": 7,
+      "coordination_approval": 7,
+      "implementation_delay": 7,
+      "verification_delay": 7
      },
      "attribution_cohort": 7,
      "components_share": {
@@ -3891,9 +4279,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.857,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 6,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.143,
@@ -3926,6 +4316,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.82,
+     "throughput": {
+      "verified_decisions": 12,
+      "observation_window_days": 102.77,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "12 complete decisions",
       "median": 78.44,
@@ -3938,6 +4334,13 @@
       "coordination_approval": 15.36,
       "implementation_delay": 8.5,
       "verification_delay": 26.3
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 12,
+      "analysis_time": 12,
+      "coordination_approval": 12,
+      "implementation_delay": 12,
+      "verification_delay": 12
      },
      "attribution_cohort": 12,
      "components_share": {
@@ -3973,9 +4376,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.417,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 5,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.25,
@@ -4008,6 +4413,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 1.26,
+     "throughput": {
+      "verified_decisions": 15,
+      "observation_window_days": 83.28,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "15 complete decisions",
       "median": 23.33,
@@ -4020,6 +4431,13 @@
       "coordination_approval": 22.16,
       "implementation_delay": 0.45,
       "verification_delay": 0.62
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 15,
+      "analysis_time": 15,
+      "coordination_approval": 15,
+      "implementation_delay": 15,
+      "verification_delay": 15
      },
      "attribution_cohort": 15,
      "components_share": {
@@ -4055,9 +4473,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.533,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 8,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.0,
@@ -4090,6 +4510,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.28,
+     "throughput": {
+      "verified_decisions": 4,
+      "observation_window_days": 99.13,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "4 complete decisions",
       "median": 147.91,
@@ -4102,6 +4528,13 @@
       "coordination_approval": 84.92,
       "implementation_delay": 7.11,
       "verification_delay": 23.76
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 4,
+      "analysis_time": 4,
+      "coordination_approval": 4,
+      "implementation_delay": 4,
+      "verification_delay": 4
      },
      "attribution_cohort": 4,
      "components_share": {
@@ -4137,9 +4570,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.5,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 2,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.25,
@@ -4172,6 +4607,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.82,
+     "throughput": {
+      "verified_decisions": 12,
+      "observation_window_days": 102.77,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "12 complete decisions",
       "median": 78.44,
@@ -4184,6 +4625,13 @@
       "coordination_approval": 15.36,
       "implementation_delay": 8.5,
       "verification_delay": 26.3
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 12,
+      "analysis_time": 12,
+      "coordination_approval": 12,
+      "implementation_delay": 12,
+      "verification_delay": 12
      },
      "attribution_cohort": 12,
      "components_share": {
@@ -4219,9 +4667,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.417,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 5,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.25,
@@ -4254,6 +4704,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.52,
+     "throughput": {
+      "verified_decisions": 7,
+      "observation_window_days": 94.31,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "7 complete decisions",
       "median": 240.36,
@@ -4266,6 +4722,13 @@
       "coordination_approval": 152.82,
       "implementation_delay": 14.55,
       "verification_delay": 22.27
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 7,
+      "analysis_time": 7,
+      "coordination_approval": 7,
+      "implementation_delay": 7,
+      "verification_delay": 7
      },
      "attribution_cohort": 7,
      "components_share": {
@@ -4301,9 +4764,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.571,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 4,
-      "share_inappropriate": 0.25
+      "share_inappropriate": 0.25,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.143,
@@ -4336,6 +4801,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.99,
+     "throughput": {
+      "verified_decisions": 7,
+      "observation_window_days": 49.67,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "7 complete decisions",
       "median": 147.26,
@@ -4348,6 +4819,13 @@
       "coordination_approval": 49.16,
       "implementation_delay": 10.81,
       "verification_delay": 38.16
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 7,
+      "analysis_time": 7,
+      "coordination_approval": 7,
+      "implementation_delay": 7,
+      "verification_delay": 7
      },
      "attribution_cohort": 7,
      "components_share": {
@@ -4383,9 +4861,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.286,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 2,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.286,
@@ -4418,6 +4898,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.53,
+     "throughput": {
+      "verified_decisions": 10,
+      "observation_window_days": 133.15,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "10 complete decisions",
       "median": 268.49,
@@ -4430,6 +4916,13 @@
       "coordination_approval": 209.72,
       "implementation_delay": 15.34,
       "verification_delay": 19.61
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 10,
+      "analysis_time": 10,
+      "coordination_approval": 10,
+      "implementation_delay": 10,
+      "verification_delay": 10
      },
      "attribution_cohort": 10,
      "components_share": {
@@ -4465,9 +4958,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.7,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 7,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.1,
@@ -4500,6 +4995,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.67,
+     "throughput": {
+      "verified_decisions": 7,
+      "observation_window_days": 72.69,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "7 complete decisions",
       "median": 55.75,
@@ -4512,6 +5013,13 @@
       "coordination_approval": 11.54,
       "implementation_delay": 4.64,
       "verification_delay": 14.66
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 7,
+      "analysis_time": 7,
+      "coordination_approval": 7,
+      "implementation_delay": 7,
+      "verification_delay": 7
      },
      "attribution_cohort": 7,
      "components_share": {
@@ -4547,9 +5055,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.571,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 4,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.143,
@@ -4582,6 +5092,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.79,
+     "throughput": {
+      "verified_decisions": 8,
+      "observation_window_days": 70.52,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "8 complete decisions",
       "median": 84.03,
@@ -4594,6 +5110,13 @@
       "coordination_approval": 13.73,
       "implementation_delay": 10.85,
       "verification_delay": 27.49
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 8,
+      "analysis_time": 8,
+      "coordination_approval": 8,
+      "implementation_delay": 8,
+      "verification_delay": 8
      },
      "attribution_cohort": 8,
      "components_share": {
@@ -4629,9 +5152,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.625,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 5,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.25,
@@ -4664,6 +5189,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.54,
+     "throughput": {
+      "verified_decisions": 9,
+      "observation_window_days": 115.71,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "9 complete decisions",
       "median": 126.25,
@@ -4676,6 +5207,13 @@
       "coordination_approval": 83.6,
       "implementation_delay": 9.5,
       "verification_delay": 16.36
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 9,
+      "analysis_time": 9,
+      "coordination_approval": 9,
+      "implementation_delay": 9,
+      "verification_delay": 9
      },
      "attribution_cohort": 9,
      "components_share": {
@@ -4711,9 +5249,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.556,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 5,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.222,
@@ -4746,6 +5286,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 1.26,
+     "throughput": {
+      "verified_decisions": 15,
+      "observation_window_days": 83.28,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "15 complete decisions",
       "median": 23.33,
@@ -4758,6 +5304,13 @@
       "coordination_approval": 22.16,
       "implementation_delay": 0.45,
       "verification_delay": 0.62
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 15,
+      "analysis_time": 15,
+      "coordination_approval": 15,
+      "implementation_delay": 15,
+      "verification_delay": 15
      },
      "attribution_cohort": 15,
      "components_share": {
@@ -4793,9 +5346,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.533,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 8,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.0,
@@ -4828,6 +5383,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.28,
+     "throughput": {
+      "verified_decisions": 4,
+      "observation_window_days": 99.13,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "4 complete decisions",
       "median": 147.91,
@@ -4840,6 +5401,13 @@
       "coordination_approval": 84.92,
       "implementation_delay": 7.11,
       "verification_delay": 23.76
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 4,
+      "analysis_time": 4,
+      "coordination_approval": 4,
+      "implementation_delay": 4,
+      "verification_delay": 4
      },
      "attribution_cohort": 4,
      "components_share": {
@@ -4875,9 +5443,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.5,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 2,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.25,
@@ -4910,6 +5480,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.71,
+     "throughput": {
+      "verified_decisions": 7,
+      "observation_window_days": 69.04,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "7 complete decisions",
       "median": 404.72,
@@ -4922,6 +5498,13 @@
       "coordination_approval": 306.67,
       "implementation_delay": 11.44,
       "verification_delay": 34.22
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 7,
+      "analysis_time": 7,
+      "coordination_approval": 7,
+      "implementation_delay": 7,
+      "verification_delay": 7
      },
      "attribution_cohort": 7,
      "components_share": {
@@ -4957,9 +5540,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.857,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 6,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.143,
@@ -4992,6 +5577,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.73,
+     "throughput": {
+      "verified_decisions": 11,
+      "observation_window_days": 105.3,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "11 complete decisions",
       "median": 52.24,
@@ -5004,6 +5595,13 @@
       "coordination_approval": 3.37,
       "implementation_delay": 6.59,
       "verification_delay": 26.97
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 11,
+      "analysis_time": 11,
+      "coordination_approval": 11,
+      "implementation_delay": 11,
+      "verification_delay": 11
      },
      "attribution_cohort": 11,
      "components_share": {
@@ -5039,9 +5637,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.364,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 4,
-      "share_inappropriate": 0.25
+      "share_inappropriate": 0.25,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.182,
@@ -5074,6 +5674,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.42,
+     "throughput": {
+      "verified_decisions": 6,
+      "observation_window_days": 100.58,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "6 complete decisions",
       "median": 16.89,
@@ -5086,6 +5692,13 @@
       "coordination_approval": 14.01,
       "implementation_delay": 0.68,
       "verification_delay": 0.96
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 6,
+      "analysis_time": 6,
+      "coordination_approval": 6,
+      "implementation_delay": 6,
+      "verification_delay": 6
      },
      "attribution_cohort": 6,
      "components_share": {
@@ -5121,9 +5734,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.5,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 3,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.0,
@@ -5156,6 +5771,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.35,
+     "throughput": {
+      "verified_decisions": 3,
+      "observation_window_days": 60.76,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "3 complete decisions",
       "median": 181.62,
@@ -5168,6 +5789,13 @@
       "coordination_approval": 137.7,
       "implementation_delay": 10.66,
       "verification_delay": 24.01
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 3,
+      "analysis_time": 3,
+      "coordination_approval": 3,
+      "implementation_delay": 3,
+      "verification_delay": 3
      },
      "attribution_cohort": 3,
      "components_share": {
@@ -5203,9 +5831,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.667,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 2,
-      "share_inappropriate": 0.5
+      "share_inappropriate": 0.5,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.0,
@@ -5238,6 +5868,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.37,
+     "throughput": {
+      "verified_decisions": 6,
+      "observation_window_days": 113.63,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "6 complete decisions",
       "median": 88.62,
@@ -5250,6 +5886,13 @@
       "coordination_approval": 45.38,
       "implementation_delay": 12.81,
       "verification_delay": 15.09
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 6,
+      "analysis_time": 6,
+      "coordination_approval": 6,
+      "implementation_delay": 6,
+      "verification_delay": 6
      },
      "attribution_cohort": 6,
      "components_share": {
@@ -5285,9 +5928,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.5,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 3,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.167,
@@ -5320,6 +5965,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.79,
+     "throughput": {
+      "verified_decisions": 8,
+      "observation_window_days": 70.52,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "8 complete decisions",
       "median": 84.03,
@@ -5332,6 +5983,13 @@
       "coordination_approval": 13.73,
       "implementation_delay": 10.85,
       "verification_delay": 27.49
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 8,
+      "analysis_time": 8,
+      "coordination_approval": 8,
+      "implementation_delay": 8,
+      "verification_delay": 8
      },
      "attribution_cohort": 8,
      "components_share": {
@@ -5367,9 +6025,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.625,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 5,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.25,
@@ -5402,6 +6062,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.71,
+     "throughput": {
+      "verified_decisions": 7,
+      "observation_window_days": 69.48,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "7 complete decisions",
       "median": 67.44,
@@ -5414,6 +6080,13 @@
       "coordination_approval": 5.72,
       "implementation_delay": 8.81,
       "verification_delay": 29.95
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 7,
+      "analysis_time": 7,
+      "coordination_approval": 7,
+      "implementation_delay": 7,
+      "verification_delay": 7
      },
      "attribution_cohort": 7,
      "components_share": {
@@ -5449,9 +6122,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.286,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 2,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.0,
@@ -5484,6 +6159,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.62,
+     "throughput": {
+      "verified_decisions": 9,
+      "observation_window_days": 102.28,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "9 complete decisions",
       "median": 52.24,
@@ -5496,6 +6177,13 @@
       "coordination_approval": 3.37,
       "implementation_delay": 7.57,
       "verification_delay": 26.67
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 9,
+      "analysis_time": 9,
+      "coordination_approval": 9,
+      "implementation_delay": 9,
+      "verification_delay": 9
      },
      "attribution_cohort": 9,
      "components_share": {
@@ -5531,9 +6219,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.333,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 3,
-      "share_inappropriate": 0.333
+      "share_inappropriate": 0.333,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.0,
@@ -5566,6 +6256,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.94,
+     "throughput": {
+      "verified_decisions": 12,
+      "observation_window_days": 89.77,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "12 complete decisions",
       "median": 11.96,
@@ -5578,6 +6274,13 @@
       "coordination_approval": 9.02,
       "implementation_delay": 0.52,
       "verification_delay": 0.53
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 12,
+      "analysis_time": 12,
+      "coordination_approval": 12,
+      "implementation_delay": 12,
+      "verification_delay": 12
      },
      "attribution_cohort": 12,
      "components_share": {
@@ -5613,9 +6316,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.5,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 6,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.083,
@@ -5648,6 +6353,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.41,
+     "throughput": {
+      "verified_decisions": 4,
+      "observation_window_days": 67.77,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "4 complete decisions",
       "median": 110.77,
@@ -5660,6 +6371,13 @@
       "coordination_approval": 69.14,
       "implementation_delay": 9.34,
       "verification_delay": 11.24
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 4,
+      "analysis_time": 4,
+      "coordination_approval": 4,
+      "implementation_delay": 4,
+      "verification_delay": 4
      },
      "attribution_cohort": 4,
      "components_share": {
@@ -5695,9 +6413,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.75,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 3,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.25,
@@ -5730,6 +6450,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.33,
+     "throughput": {
+      "verified_decisions": 3,
+      "observation_window_days": 62.88,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "3 complete decisions",
       "median": 508.9,
@@ -5742,6 +6468,13 @@
       "coordination_approval": 430.82,
       "implementation_delay": 7.0,
       "verification_delay": 36.88
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 3,
+      "analysis_time": 3,
+      "coordination_approval": 3,
+      "implementation_delay": 3,
+      "verification_delay": 3
      },
      "attribution_cohort": 3,
      "components_share": {
@@ -5777,9 +6510,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.667,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 2,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.333,
@@ -5812,6 +6547,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 1.29,
+     "throughput": {
+      "verified_decisions": 18,
+      "observation_window_days": 97.48,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "18 complete decisions",
       "median": 171.52,
@@ -5824,6 +6565,13 @@
       "coordination_approval": 98.31,
       "implementation_delay": 10.87,
       "verification_delay": 37.25
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 18,
+      "analysis_time": 18,
+      "coordination_approval": 18,
+      "implementation_delay": 18,
+      "verification_delay": 18
      },
      "attribution_cohort": 18,
      "components_share": {
@@ -5859,9 +6607,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.556,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 10,
-      "share_inappropriate": 0.1
+      "share_inappropriate": 0.1,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.167,
@@ -5894,6 +6644,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.51,
+     "throughput": {
+      "verified_decisions": 9,
+      "observation_window_days": 124.67,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "9 complete decisions",
       "median": 194.8,
@@ -5906,6 +6662,13 @@
       "coordination_approval": 121.56,
       "implementation_delay": 10.41,
       "verification_delay": 33.4
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 9,
+      "analysis_time": 9,
+      "coordination_approval": 9,
+      "implementation_delay": 9,
+      "verification_delay": 9
      },
      "attribution_cohort": 9,
      "components_share": {
@@ -5941,9 +6704,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.889,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 8,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.111,
@@ -5976,6 +6741,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.35,
+     "throughput": {
+      "verified_decisions": 3,
+      "observation_window_days": 60.76,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "3 complete decisions",
       "median": 181.62,
@@ -5988,6 +6759,13 @@
       "coordination_approval": 137.7,
       "implementation_delay": 10.66,
       "verification_delay": 24.01
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 3,
+      "analysis_time": 3,
+      "coordination_approval": 3,
+      "implementation_delay": 3,
+      "verification_delay": 3
      },
      "attribution_cohort": 3,
      "components_share": {
@@ -6023,9 +6801,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.667,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 2,
-      "share_inappropriate": 0.5
+      "share_inappropriate": 0.5,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.0,
@@ -6058,6 +6838,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.41,
+     "throughput": {
+      "verified_decisions": 4,
+      "observation_window_days": 67.77,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "4 complete decisions",
       "median": 110.77,
@@ -6070,6 +6856,13 @@
       "coordination_approval": 69.14,
       "implementation_delay": 9.34,
       "verification_delay": 11.24
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 4,
+      "analysis_time": 4,
+      "coordination_approval": 4,
+      "implementation_delay": 4,
+      "verification_delay": 4
      },
      "attribution_cohort": 4,
      "components_share": {
@@ -6105,9 +6898,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.75,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 3,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.25,
@@ -6140,6 +6935,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.7,
+     "throughput": {
+      "verified_decisions": 10,
+      "observation_window_days": 99.56,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "10 complete decisions",
       "median": 199.26,
@@ -6152,6 +6953,13 @@
       "coordination_approval": 143.2,
       "implementation_delay": 8.84,
       "verification_delay": 36.35
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 10,
+      "analysis_time": 10,
+      "coordination_approval": 10,
+      "implementation_delay": 10,
+      "verification_delay": 10
      },
      "attribution_cohort": 10,
      "components_share": {
@@ -6187,9 +6995,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.5,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 5,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.2,
@@ -6222,6 +7032,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.51,
+     "throughput": {
+      "verified_decisions": 9,
+      "observation_window_days": 124.67,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "9 complete decisions",
       "median": 194.8,
@@ -6234,6 +7050,13 @@
       "coordination_approval": 121.56,
       "implementation_delay": 10.41,
       "verification_delay": 33.4
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 9,
+      "analysis_time": 9,
+      "coordination_approval": 9,
+      "implementation_delay": 9,
+      "verification_delay": 9
      },
      "attribution_cohort": 9,
      "components_share": {
@@ -6269,9 +7092,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.889,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 8,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.111,
@@ -6304,6 +7129,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.52,
+     "throughput": {
+      "verified_decisions": 7,
+      "observation_window_days": 94.31,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "7 complete decisions",
       "median": 240.36,
@@ -6316,6 +7147,13 @@
       "coordination_approval": 152.82,
       "implementation_delay": 14.55,
       "verification_delay": 22.27
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 7,
+      "analysis_time": 7,
+      "coordination_approval": 7,
+      "implementation_delay": 7,
+      "verification_delay": 7
      },
      "attribution_cohort": 7,
      "components_share": {
@@ -6351,9 +7189,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.571,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 4,
-      "share_inappropriate": 0.25
+      "share_inappropriate": 0.25,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.143,
@@ -6386,6 +7226,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.79,
+     "throughput": {
+      "verified_decisions": 11,
+      "observation_window_days": 97.48,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "11 complete decisions",
       "median": 195.78,
@@ -6398,6 +7244,13 @@
       "coordination_approval": 127.89,
       "implementation_delay": 10.93,
       "verification_delay": 21.11
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 11,
+      "analysis_time": 11,
+      "coordination_approval": 11,
+      "implementation_delay": 11,
+      "verification_delay": 11
      },
      "attribution_cohort": 11,
      "components_share": {
@@ -6433,9 +7286,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.727,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 8,
-      "share_inappropriate": 0.125
+      "share_inappropriate": 0.125,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.091,
@@ -6459,8 +7314,8 @@
  },
  "edge_log": {
   "summary": {
-   "decisions": 10,
-   "complete": 5,
+   "decisions": 12,
+   "complete": 7,
    "excluded_invalid": {
     "count": 3,
     "examples": [
@@ -6494,11 +7349,17 @@
     "note": "Censored: not yet verified, so not part of decision latency percentiles"
    },
    "throughput_per_week": null,
+   "throughput": {
+    "verified_decisions": 7,
+    "observation_window_days": null,
+    "basis": "verified decisions / max(1 week, first-to-last verification window)",
+    "short_window": false
+   },
    "decision_latency_hours": {
-    "basis": "5 complete decisions",
-    "median": 6.0,
-    "p75": 24.0,
-    "p90": 52.8
+    "basis": "7 complete decisions",
+    "median": 3.0,
+    "p75": 15.0,
+    "p90": 43.2
    },
    "components_median_hours": {
     "recognition_lag": 0.42,
@@ -6506,6 +7367,13 @@
     "coordination_approval": 1.5,
     "implementation_delay": 0.5,
     "verification_delay": 0.67
+   },
+   "components_sample_sizes": {
+    "recognition_lag": 4,
+    "analysis_time": 2,
+    "coordination_approval": 3,
+    "implementation_delay": 3,
+    "verification_delay": 3
    },
    "attribution_cohort": 2,
    "components_share": {
@@ -6540,18 +7408,20 @@
     "share_over_tier_cap": 0.333
    },
    "escalation_frequency": {
-    "per_decision": 0.429,
-    "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+    "per_decision": 0.333,
+    "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
     "judged": 2,
-    "share_inappropriate": 0.5
+    "share_inappropriate": 0.5,
+    "judged_not_escalated": 2,
+    "share_missed": 0.5
    },
    "rework_churn": {
-    "rate": 0.143,
+    "rate": 0.111,
     "hours": 6.0
    },
    "tier_sla": {
-    "evaluated": 6,
-    "breach_rate": 0.667
+    "evaluated": 8,
+    "breach_rate": 0.5
    },
    "incident_decisions": {
     "count": 1,
@@ -6574,7 +7444,7 @@
     "severity": "high"
    },
    {
-    "signal": "0.43 escalations per decision",
+    "signal": "0.33 escalations per decision",
     "pattern": "Decision rights: authority sits too high for the risk; push routine calls down",
     "severity": "medium"
    },
@@ -6584,7 +7454,12 @@
     "severity": "medium"
    },
    {
-    "signal": "67% of classified decisions exceeded their tier's target latency",
+    "signal": "50% of non-escalated decisions were judged to need escalation",
+    "pattern": "Progressive authority and decision rights: make escalation triggers explicit for novel or uncertain calls",
+    "severity": "high"
+   },
+   {
+    "signal": "50% of classified decisions exceeded their tier's target latency",
     "pattern": "Review depth exceeds criticality: apply tier routing and automate T0",
     "severity": "medium"
    },
@@ -6602,8 +7477,8 @@
   "buckets": {
    "decision_type": {
     "config": {
-     "decisions": 6,
-     "complete": 1,
+     "decisions": 8,
+     "complete": 3,
      "excluded_invalid": {
       "count": 3,
       "examples": [
@@ -6636,12 +7511,18 @@
       "median_elapsed_hours_so_far": 12.17,
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
-     "throughput_per_week": 1.0,
+     "throughput_per_week": 3.0,
+     "throughput": {
+      "verified_decisions": 3,
+      "observation_window_days": 4.04,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": true
+     },
      "decision_latency_hours": {
-      "basis": "1 complete decisions",
-      "median": 24.0,
-      "p75": 24.0,
-      "p90": 24.0
+      "basis": "3 complete decisions",
+      "median": 3.0,
+      "p75": 13.5,
+      "p90": 19.8
      },
      "components_median_hours": {
       "recognition_lag": 0.42,
@@ -6649,6 +7530,13 @@
       "coordination_approval": null,
       "implementation_delay": null,
       "verification_delay": null
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 2,
+      "analysis_time": 0,
+      "coordination_approval": 0,
+      "implementation_delay": 0,
+      "verification_delay": 0
      },
      "attribution_cohort": 0,
      "components_share": {
@@ -6684,17 +7572,19 @@
      },
      "escalation_frequency": {
       "per_decision": 0.0,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 0,
-      "share_inappropriate": null
+      "share_inappropriate": null,
+      "judged_not_escalated": 2,
+      "share_missed": 0.5
      },
      "rework_churn": {
       "rate": 0.0,
       "hours": 0
      },
      "tier_sla": {
-      "evaluated": 2,
-      "breach_rate": 0.5
+      "evaluated": 4,
+      "breach_rate": 0.25
      },
      "incident_decisions": {
       "count": 0,
@@ -6719,6 +7609,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 1.0,
+     "throughput": {
+      "verified_decisions": 1,
+      "observation_window_days": 0.0,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": true
+     },
      "decision_latency_hours": {
       "basis": "1 complete decisions",
       "median": 6.0,
@@ -6731,6 +7627,13 @@
       "coordination_approval": null,
       "implementation_delay": null,
       "verification_delay": null
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 0,
+      "analysis_time": 0,
+      "coordination_approval": 0,
+      "implementation_delay": 0,
+      "verification_delay": 0
      },
      "attribution_cohort": 0,
      "components_share": {
@@ -6766,9 +7669,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.0,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 0,
-      "share_inappropriate": null
+      "share_inappropriate": null,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.0,
@@ -6801,6 +7706,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 1.0,
+     "throughput": {
+      "verified_decisions": 1,
+      "observation_window_days": 0.0,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": true
+     },
      "decision_latency_hours": {
       "basis": "1 complete decisions",
       "median": 3.0,
@@ -6813,6 +7724,13 @@
       "coordination_approval": 1.5,
       "implementation_delay": 0.17,
       "verification_delay": 0.67
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 1,
+      "analysis_time": 1,
+      "coordination_approval": 1,
+      "implementation_delay": 1,
+      "verification_delay": 1
      },
      "attribution_cohort": 1,
      "components_share": {
@@ -6848,9 +7766,11 @@
      },
      "escalation_frequency": {
       "per_decision": 2.0,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 1,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.0,
@@ -6883,6 +7803,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 2.0,
+     "throughput": {
+      "verified_decisions": 2,
+      "observation_window_days": 4.1,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": true
+     },
      "decision_latency_hours": {
       "basis": "2 complete decisions",
       "median": 37.25,
@@ -6895,6 +7821,13 @@
       "coordination_approval": 22.25,
       "implementation_delay": 2.75,
       "verification_delay": 8.75
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 1,
+      "analysis_time": 1,
+      "coordination_approval": 2,
+      "implementation_delay": 2,
+      "verification_delay": 2
      },
      "attribution_cohort": 1,
      "components_share": {
@@ -6930,9 +7863,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.5,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 1,
-      "share_inappropriate": 1.0
+      "share_inappropriate": 1.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.5,
@@ -6967,6 +7902,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 2.0,
+     "throughput": {
+      "verified_decisions": 2,
+      "observation_window_days": 4.1,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": true
+     },
      "decision_latency_hours": {
       "basis": "2 complete decisions",
       "median": 37.25,
@@ -6979,6 +7920,13 @@
       "coordination_approval": 22.25,
       "implementation_delay": 2.75,
       "verification_delay": 8.75
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 1,
+      "analysis_time": 1,
+      "coordination_approval": 2,
+      "implementation_delay": 2,
+      "verification_delay": 2
      },
      "attribution_cohort": 1,
      "components_share": {
@@ -7014,9 +7962,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.5,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 1,
-      "share_inappropriate": 1.0
+      "share_inappropriate": 1.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.5,
@@ -7036,8 +7986,8 @@
      }
     },
     "sre": {
-     "decisions": 2,
-     "complete": 1,
+     "decisions": 4,
+     "complete": 3,
      "excluded_invalid": {
       "count": 0,
       "examples": []
@@ -7050,9 +8000,15 @@
       "median_elapsed_hours_so_far": 24.0,
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
-     "throughput_per_week": 1.0,
+     "throughput_per_week": null,
+     "throughput": {
+      "verified_decisions": 3,
+      "observation_window_days": null,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
-      "basis": "1 complete decisions",
+      "basis": "3 complete decisions",
       "median": 3.0,
       "p75": 3.0,
       "p90": 3.0
@@ -7063,6 +8019,13 @@
       "coordination_approval": 1.5,
       "implementation_delay": 0.17,
       "verification_delay": 0.67
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 2,
+      "analysis_time": 1,
+      "coordination_approval": 1,
+      "implementation_delay": 1,
+      "verification_delay": 1
      },
      "attribution_cohort": 1,
      "components_share": {
@@ -7097,18 +8060,20 @@
       "share_over_tier_cap": null
      },
      "escalation_frequency": {
-      "per_decision": 1.0,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "per_decision": 0.5,
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 1,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 2,
+      "share_missed": 0.5
      },
      "rework_churn": {
       "rate": 0.0,
       "hours": 0
      },
      "tier_sla": {
-      "evaluated": 2,
-      "breach_rate": 0.5
+      "evaluated": 4,
+      "breach_rate": 0.25
      },
      "incident_decisions": {
       "count": 1,
@@ -7154,6 +8119,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 2.0,
+     "throughput": {
+      "verified_decisions": 2,
+      "observation_window_days": 5.88,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": true
+     },
      "decision_latency_hours": {
       "basis": "2 complete decisions",
       "median": 15.0,
@@ -7166,6 +8137,13 @@
       "coordination_approval": null,
       "implementation_delay": null,
       "verification_delay": null
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 1,
+      "analysis_time": 0,
+      "coordination_approval": 0,
+      "implementation_delay": 0,
+      "verification_delay": 0
      },
      "attribution_cohort": 0,
      "components_share": {
@@ -7201,9 +8179,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.0,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 0,
-      "share_inappropriate": null
+      "share_inappropriate": null,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.0,
@@ -7259,6 +8239,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 0.0,
+     "throughput": {
+      "verified_decisions": 0,
+      "observation_window_days": 0.0,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": true
+     },
      "decision_latency_hours": {
       "basis": "0 complete decisions",
       "median": null,
@@ -7271,6 +8257,13 @@
       "coordination_approval": null,
       "implementation_delay": null,
       "verification_delay": null
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 1,
+      "analysis_time": 0,
+      "coordination_approval": 0,
+      "implementation_delay": 0,
+      "verification_delay": 0
      },
      "attribution_cohort": 0,
      "components_share": {
@@ -7306,9 +8299,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.0,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 0,
-      "share_inappropriate": null
+      "share_inappropriate": null,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.0,
@@ -7341,6 +8336,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 1.3,
+     "throughput": {
+      "verified_decisions": 2,
+      "observation_window_days": 10.77,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "2 complete decisions",
       "median": 4.25,
@@ -7353,6 +8354,13 @@
       "coordination_approval": 0.5,
       "implementation_delay": 0.5,
       "verification_delay": 0.5
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 0,
+      "analysis_time": 0,
+      "coordination_approval": 1,
+      "implementation_delay": 1,
+      "verification_delay": 1
      },
      "attribution_cohort": 0,
      "components_share": {
@@ -7388,9 +8396,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.0,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 0,
-      "share_inappropriate": null
+      "share_inappropriate": null,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.0,
@@ -7410,8 +8420,8 @@
      }
     },
     "T1": {
-     "decisions": 2,
-     "complete": 1,
+     "decisions": 4,
+     "complete": 3,
      "excluded_invalid": {
       "count": 0,
       "examples": []
@@ -7424,9 +8434,15 @@
       "median_elapsed_hours_so_far": 24.0,
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
-     "throughput_per_week": 1.0,
+     "throughput_per_week": null,
+     "throughput": {
+      "verified_decisions": 3,
+      "observation_window_days": null,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
-      "basis": "1 complete decisions",
+      "basis": "3 complete decisions",
       "median": 3.0,
       "p75": 3.0,
       "p90": 3.0
@@ -7437,6 +8453,13 @@
       "coordination_approval": 1.5,
       "implementation_delay": 0.17,
       "verification_delay": 0.67
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 2,
+      "analysis_time": 1,
+      "coordination_approval": 1,
+      "implementation_delay": 1,
+      "verification_delay": 1
      },
      "attribution_cohort": 1,
      "components_share": {
@@ -7471,18 +8494,20 @@
       "share_over_tier_cap": null
      },
      "escalation_frequency": {
-      "per_decision": 1.0,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "per_decision": 0.5,
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 1,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 2,
+      "share_missed": 0.5
      },
      "rework_churn": {
       "rate": 0.0,
       "hours": 0
      },
      "tier_sla": {
-      "evaluated": 2,
-      "breach_rate": 0.5
+      "evaluated": 4,
+      "breach_rate": 0.25
      },
      "incident_decisions": {
       "count": 1,
@@ -7507,6 +8532,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 1.56,
+     "throughput": {
+      "verified_decisions": 2,
+      "observation_window_days": 9.0,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
       "basis": "2 complete decisions",
       "median": 48.0,
@@ -7519,6 +8550,13 @@
       "coordination_approval": 44.0,
       "implementation_delay": 5.0,
       "verification_delay": 17.0
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 1,
+      "analysis_time": 1,
+      "coordination_approval": 1,
+      "implementation_delay": 1,
+      "verification_delay": 1
      },
      "attribution_cohort": 1,
      "components_share": {
@@ -7554,9 +8592,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.5,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 1,
-      "share_inappropriate": 1.0
+      "share_inappropriate": 1.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.5,
@@ -7578,8 +8618,8 @@
    },
    "tag": {
     "(untagged)": {
-     "decisions": 8,
-     "complete": 3,
+     "decisions": 10,
+     "complete": 5,
      "excluded_invalid": {
       "count": 3,
       "examples": [
@@ -7613,11 +8653,17 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": null,
+     "throughput": {
+      "verified_decisions": 5,
+      "observation_window_days": null,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": false
+     },
      "decision_latency_hours": {
-      "basis": "3 complete decisions",
-      "median": 6.0,
-      "p75": 15.0,
-      "p90": 20.4
+      "basis": "5 complete decisions",
+      "median": 3.0,
+      "p75": 6.0,
+      "p90": 16.8
      },
      "components_median_hours": {
       "recognition_lag": 0.33,
@@ -7625,6 +8671,13 @@
       "coordination_approval": 1.5,
       "implementation_delay": 0.17,
       "verification_delay": 0.67
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 3,
+      "analysis_time": 1,
+      "coordination_approval": 1,
+      "implementation_delay": 1,
+      "verification_delay": 1
      },
      "attribution_cohort": 1,
      "components_share": {
@@ -7659,18 +8712,20 @@
       "share_over_tier_cap": 0.0
      },
      "escalation_frequency": {
-      "per_decision": 0.4,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "per_decision": 0.286,
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 1,
-      "share_inappropriate": 0.0
+      "share_inappropriate": 0.0,
+      "judged_not_escalated": 2,
+      "share_missed": 0.5
      },
      "rework_churn": {
       "rate": 0.0,
       "hours": 0
      },
      "tier_sla": {
-      "evaluated": 4,
-      "breach_rate": 0.5
+      "evaluated": 6,
+      "breach_rate": 0.333
      },
      "incident_decisions": {
       "count": 1,
@@ -7695,6 +8750,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 2.0,
+     "throughput": {
+      "verified_decisions": 2,
+      "observation_window_days": 4.1,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": true
+     },
      "decision_latency_hours": {
       "basis": "2 complete decisions",
       "median": 37.25,
@@ -7707,6 +8768,13 @@
       "coordination_approval": 22.25,
       "implementation_delay": 2.75,
       "verification_delay": 8.75
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 1,
+      "analysis_time": 1,
+      "coordination_approval": 2,
+      "implementation_delay": 2,
+      "verification_delay": 2
      },
      "attribution_cohort": 1,
      "components_share": {
@@ -7742,9 +8810,11 @@
      },
      "escalation_frequency": {
       "per_decision": 0.5,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 1,
-      "share_inappropriate": 1.0
+      "share_inappropriate": 1.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 0.5,
@@ -7777,6 +8847,12 @@
       "note": "Censored: not yet verified, so not part of decision latency percentiles"
      },
      "throughput_per_week": 1.0,
+     "throughput": {
+      "verified_decisions": 1,
+      "observation_window_days": 0.0,
+      "basis": "verified decisions / max(1 week, first-to-last verification window)",
+      "short_window": true
+     },
      "decision_latency_hours": {
       "basis": "1 complete decisions",
       "median": 72.0,
@@ -7789,6 +8865,13 @@
       "coordination_approval": 44.0,
       "implementation_delay": 5.0,
       "verification_delay": 17.0
+     },
+     "components_sample_sizes": {
+      "recognition_lag": 1,
+      "analysis_time": 1,
+      "coordination_approval": 1,
+      "implementation_delay": 1,
+      "verification_delay": 1
      },
      "attribution_cohort": 1,
      "components_share": {
@@ -7824,9 +8907,11 @@
      },
      "escalation_frequency": {
       "per_decision": 1.0,
-      "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+      "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
       "judged": 1,
-      "share_inappropriate": 1.0
+      "share_inappropriate": 1.0,
+      "judged_not_escalated": 0,
+      "share_missed": null
      },
      "rework_churn": {
       "rate": 1.0,
@@ -7984,6 +9069,25 @@
     ]
    },
    {
+    "id": "q1",
+    "decision_type": "config",
+    "team": "sre",
+    "tier": "T1",
+    "event_at": "2026-03-17T09:00",
+    "verified_at": "2026-03-17T12:00",
+    "escalation_needed": "true"
+   },
+   {
+    "id": "q2",
+    "decision_type": "config",
+    "team": "sre",
+    "tier": "T1",
+    "event_at": "2026-03-18T09:00",
+    "verified_at": "2026-03-18T10:00",
+    "escalations": 0,
+    "escalation_appropriate": "false"
+   },
+   {
     "id": "d1",
     "decision_type": "docs",
     "team": "web",
@@ -8031,6 +9135,30 @@
   {
    "id": "a",
    "escalation_appropriate": "sort of"
+  },
+  {
+   "id": "a",
+   "rework_hours": "inf"
+  },
+  {
+   "id": "a",
+   "rework_hours": "nan"
+  },
+  {
+   "id": "a",
+   "escalations": -1
+  },
+  {
+   "id": "a",
+   "escalations": 1.5
+  },
+  {
+   "id": "a",
+   "escalations": "two"
+  },
+  {
+   "id": "a",
+   "escalation_needed": "perhaps"
   }
  ],
  "csv": {
@@ -8049,6 +9177,12 @@
     "note": "Censored: not yet verified, so not part of decision latency percentiles"
    },
    "throughput_per_week": 2.0,
+   "throughput": {
+    "verified_decisions": 2,
+    "observation_window_days": 1.17,
+    "basis": "verified decisions / max(1 week, first-to-last verification window)",
+    "short_window": true
+   },
    "decision_latency_hours": {
     "basis": "2 complete decisions",
     "median": 7.0,
@@ -8061,6 +9195,13 @@
     "coordination_approval": null,
     "implementation_delay": null,
     "verification_delay": null
+   },
+   "components_sample_sizes": {
+    "recognition_lag": 0,
+    "analysis_time": 0,
+    "coordination_approval": 0,
+    "implementation_delay": 0,
+    "verification_delay": 0
    },
    "attribution_cohort": 0,
    "components_share": {
@@ -8096,9 +9237,11 @@
    },
    "escalation_frequency": {
     "per_decision": 0.5,
-    "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+    "basis": "per_decision counts escalation events; share_inappropriate is over escalated decisions a person judged; share_missed is over non-escalated decisions a person judged. Kept separate on purpose",
     "judged": 1,
-    "share_inappropriate": 1.0
+    "share_inappropriate": 1.0,
+    "judged_not_escalated": 0,
+    "share_missed": null
    },
    "rework_churn": {
     "rate": 0.5,

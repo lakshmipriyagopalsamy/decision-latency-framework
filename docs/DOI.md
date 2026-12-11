@@ -14,24 +14,21 @@ Everything Zenodo needs is already in the repository:
 2. **Check affiliation.** The files say "Independent Researcher", matching the paper. Keep it unless you intend otherwise. The toolkit was developed in a personal capacity, and if this becomes part of a paid or advisory role, check your employer's outside-activity policy first.
 3. **Read the playbook and scenarios once more.** A DOI is permanent: you can publish new versions, but a published version cannot be deleted.
 
-## Option A: GitHub + Zenodo (recommended; every release gets a DOI automatically)
+## Current status
 
-1. Create a **public** GitHub repository (for example `decision-latency-framework`) and push this folder:
+The repository is connected to Zenodo through GitHub, and every published GitHub release is archived automatically.
 
-   ```bash
-   git init && git add . && git commit -m "Decision Latency Framework v1.0.0"
-   git branch -M main
-   git remote add origin https://github.com/<you>/decision-latency-framework.git
-   git push -u origin main
-   ```
+| | DOI |
+|---|---|
+| Concept DOI (always the newest version; use in general citations) | [10.5281/zenodo.25078155](https://doi.org/10.5281/zenodo.25078155) |
+| v1.0.1 | [10.5281/zenodo.25078722](https://doi.org/10.5281/zenodo.25078722) |
 
-2. Sign in at https://zenodo.org with your GitHub account (or link GitHub under *Account → Linked accounts*).
-3. Go to *Account → GitHub*, find the repository and switch it **On**.
-4. On GitHub, create a release: *Releases → Draft a new release → tag `v1.0.0` → Publish*.
-5. Within a few minutes Zenodo archives the release and mints two DOIs:
-   - a **version DOI** for v1.0.0, and
-   - a **concept DOI** that always resolves to the latest version. Use this one in citations.
-6. Copy the concept DOI into `CITATION.cff` (`doi:`), `PLAYBOOK.md` §8 (replace `zenodo.XXXXXXX`) and the README. Optionally add the Zenodo badge to the README. Commit, and tag `v1.0.1` if you want the archive to include the DOI.
+## Releasing a new version
+
+1. Update the version in `declat/__init__.py`, `pyproject.toml`, `CITATION.cff` (`version`, `date-released`), `.zenodo.json`, the footer of `web/index.html` and the citation in `PLAYBOOK.md` §8, and date the `CHANGELOG.md` entry.
+2. Run `python tools/make_golden.py --check`, `pytest` and `node tools/check_js_parity.mjs`, then commit and push. Wait for CI to pass.
+3. On GitHub, create a release: *Releases → Draft a new release → tag `vX.Y.Z` → Publish*.
+4. Within a few minutes Zenodo archives the release and mints a new version DOI under the same concept DOI. Add the version DOI to the table above and to `PLAYBOOK.md` §8. Each archive contains the repository as it was at its tag, so DOIs added after a release appear in the next archive.
 
 ## Option B: direct upload to Zenodo (no GitHub)
 

@@ -245,7 +245,8 @@ def records_from_decisions(rows: Iterable[Dict[str, Any]], ladder=None) -> Dict[
                 rec.formal_authority_violations += 1
             if needed_h is not None:
                 needed, human = needed_h, True
-                if needed_h and not formal:
+                # Only call it risk-based when formal authority is known to cover it.
+                if needed_h and formal is False:
                     rec.risk_based_misses += 1
             elif formal is not None:
                 needed, human = formal, False
