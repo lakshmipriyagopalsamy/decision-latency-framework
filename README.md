@@ -82,18 +82,21 @@ PLAYBOOK.md      the practitioner and educator playbook (CC BY 4.0)
 
 ## Method and defaults
 
+**Status.** A reference implementation of the paper's concepts (v1.0.1). Routes are recommendations: nothing here enforces approvals, authenticates actors or keeps an audit trail. The browser playground uses a simplified router (criticality and authority only; no policy or rights files). Scenario scoring has not yet been validated against expert judgment.
+
 [docs/METHOD.md](docs/METHOD.md) maps each concept in the paper to code. The paper defines concepts, not thresholds, so every tier boundary, target, loop cap, ladder criterion and scoring weight here is a **documented, configurable default**, not an empirical claim.
 
 ## Tests
 
 ```bash
 pip install ".[test]" && pytest
-node tools/check_js_parity.mjs     # browser engine matches Python on golden runs
+node tools/check_js_parity.mjs     # browser engine matches Python (12,500+ comparisons)
+python tools/make_golden.py --check  # generated files are up to date
 ```
 
 ## Licence and citation
 
-- Code: MIT ([LICENSE](LICENSE)).
+- Code and everything in examples/: MIT ([LICENSE](LICENSE)).
 - Playbook, docs and scenarios (declat/scenarios/): CC BY 4.0 ([LICENSE-CC-BY-4.0.md](LICENSE-CC-BY-4.0.md)).
 - Cite the paper and the software; see [CITATION.cff](CITATION.cff) and [PLAYBOOK §8](PLAYBOOK.md#8-how-to-cite-and-attribute).
 

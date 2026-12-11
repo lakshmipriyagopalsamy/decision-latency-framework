@@ -83,3 +83,23 @@ def test_profile_progression():
     assert prof["level"] in ("L1", "L2")
     assert unlocked(LIB["holiday-freeze"], prof["level"])
     assert not unlocked(LIB["schema-migration"], "L0")
+
+
+def test_simulation_rework_is_labelled_expected():
+    """Review finding E: simulated rework is an estimate, never presented as observed."""
+    run = Run(LIB["ai-pr-pile"])
+    for c in ("b", "a", "a"):
+        run.choose(c, "ok")
+    prof = update_profile({"learner": "t", "level": "L1"}, run.report())
+    assert "reworked" not in prof["record"] and prof["record"]["expected_rework"] > 0
+    assert prof["record"]["formal_authority_violations"] == 0
+    gaps = " ".join(prof["last_assessment"]["gaps_to_next"])
+    assert "rework rate" not in gaps
+
+
+def test_old_profiles_still_load():
+    old = {"learner": "t", "level": "L0", "runs": [{"scenario": "x", "overall": 1, "record": {"decisions": 2, "reworked": 0.5}}]}
+    run = Run(LIB["feature-flag-rollout"])
+    run.choose("a"); run.choose("a", "Because it is reversible I will decide and monitor the dashboard.")
+    prof = update_profile(old, run.report())
+    assert prof["record"]["expected_rework"] == 0.6

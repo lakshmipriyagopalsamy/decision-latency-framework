@@ -49,60 +49,120 @@ def _r(x: Optional[float], n: int = 2) -> Optional[float]:
 
 
 def summarize(decisions: List[Decision]) -> Dict[str, Any]:
+    """Summarise a decision log.
+
+    Populations, kept separate on purpose:
+      * excluded    - decisions whose timestamps fail `Decision.issues()`
+      * complete    - reached verified implementation: the only ones in
+                      completed-latency percentiles, SLA compliance and attribution
+      * in_progress - not yet verified (censored): counted, with elapsed time
+                      so far, but never mixed into completed latency
+    Component attribution uses one cohort: complete decisions with all five
+    components observed and a non-zero latency. `components_share` is the mean
+    of each decision's own component-to-total proportions (decision-weighted:
+    the typical decision's journey). `components_share_time_weighted` is summed
+    component time over summed latency (where organisational decision time
+    goes; long decisions weigh more). Both sum to 1. Per-component medians are
+    reported separately and are not added together.
+    """
     n = len(decisions)
     if n == 0:
         return {"decisions": 0}
 
-    totals = [d.total_latency for d in decisions if d.total_latency is not None]
-    comp_medians = {p: percentile([getattr(d, p) for d in decisions if getattr(d, p) is not None], 0.5) for p in PHASES}
-    comp_sum = sum(v for v in comp_medians.values() if v) or 0.0
-    comp_share = {p: (_r((v or 0) / comp_sum, 3) if comp_sum else None) for p, v in comp_medians.items()}
+    bad = [(d, d.issues()) for d in decisions]
+    excluded = [(d, i) for d, i in bad if i]
+    valid = [d for d, i in bad if not i]
+    complete = [d for d in valid if d.complete]
+    open_ = [d for d in valid if not d.complete]
 
-    with_approvals = [d for d in decisions if d.approvals]
-    q = [d.approval_queue_hours for d in with_approvals]
-    a = [d.approval_active_hours for d in with_approvals]
+    totals = [d.total_latency for d in complete]
+    comp_medians = {p: percentile([getattr(d, p) for d in valid if getattr(d, p) is not None], 0.5) for p in PHASES}
+
+    cohort = [d for d in complete if d.total_latency and all(getattr(d, p) is not None for p in PHASES)]
+    cohort_total = sum(d.total_latency for d in cohort)
+    comp_share = {p: (_r(mean(getattr(d, p) / d.total_latency for d in cohort), 3) if cohort else None) for p in PHASES}
+    comp_share_tw = {p: (_r(sum(getattr(d, p) for d in cohort) / cohort_total, 3) if cohort else None) for p in PHASES}
+    dominant = max(PHASES, key=lambda p: comp_share[p] or 0) if cohort else None
+
+    with_approvals = [d for d in valid if d.approvals]
+    timed = [d for d in with_approvals if d.approval_timing_known]
+    q = [d.approval_queue_hours for d in timed]
+    a = [d.approval_active_hours for d in timed]
+    # Time-weighted: total queue hours / total approval hours across timed decisions.
     q_share = (sum(q) / (sum(q) + sum(a))) if (sum(q) + sum(a)) else None
 
     loops = [d.review_loops for d in with_approvals]
+    # The tier's configured cap is respected as is: T0 allows zero review loops.
     over_loop_cap = [
         d for d in with_approvals
-        if d.tier in TIER_PROFILES and d.review_loops > max(1, TIER_PROFILES[d.tier]["max_review_loops"])
+        if d.tier in TIER_PROFILES and d.review_loops > TIER_PROFILES[d.tier]["max_review_loops"]
     ]
 
-    esc_total = sum(d.escalations for d in decisions)
-    judged = [d for d in decisions if d.escalations and d.escalation_appropriate is not None]
+    esc_total = sum(d.escalations for d in valid)
+    judged = [d for d in valid if d.escalations and d.escalation_appropriate is not None]
     inappropriate = [d for d in judged if d.escalation_appropriate is False]
 
-    reworked = [d for d in decisions if d.reworked]
+    reworked = [d for d in valid if d.reworked]
 
-    sla = [d for d in decisions if d.tier in TIER_PROFILES and d.total_latency is not None]
-    breaches = [d for d in sla if d.total_latency > TIER_PROFILES[d.tier]["target_latency_hours"]]
+    # SLA: complete decisions are judged on total latency; an in-progress decision
+    # whose elapsed time already exceeds its target is a known breach; the other
+    # in-progress decisions have unknown status and are left out of the rate.
+    tiered = [d for d in valid if d.tier in TIER_PROFILES]
+    target = lambda d: TIER_PROFILES[d.tier]["target_latency_hours"]  # noqa: E731
+    sla_done = [d for d in tiered if d.complete]
+    sla_open_breached = [d for d in tiered if not d.complete and (d.elapsed_hours or 0) > target(d)]
+    sla_eval = sla_done + sla_open_breached
+    breaches = [d for d in sla_done if d.total_latency > target(d)] + sla_open_breached
 
-    incidents = [d for d in decisions if d.incident]
-    inc_totals = [d.total_latency for d in incidents if d.total_latency is not None]
-    inc_coord = [d.coordination_approval for d in incidents if d.coordination_approval is not None]
-    inc_diag = [d.analysis_time for d in incidents if d.analysis_time is not None]
+    incidents = [d for d in valid if d.incident]
+    inc_done = [d for d in incidents if d.complete]
+    inc_cohort = [d for d in inc_done if d.coordination_approval is not None and d.total_latency]
 
-    times = sorted(d.verified_at or d.implemented_at for d in decisions if (d.verified_at or d.implemented_at))
+    # Throughput needs one timestamp convention across the log; aware and naive
+    # verified times from different decisions cannot be ordered, so it is then unknown.
+    times = [d.verified_at for d in complete]
+    comparable = len({t.tzinfo is None for t in times}) <= 1
+    times = sorted(times) if comparable else []
     weeks = max(1.0, (times[-1] - times[0]) / timedelta(weeks=1)) if len(times) > 1 else 1.0
+
+    stages = defaultdict(int)
+    for d in open_:
+        stages[d.stage_reached] += 1
 
     return {
         "decisions": n,
-        "complete": sum(1 for d in decisions if d.complete),
-        "throughput_per_week": _r(len(times) / weeks),
+        "complete": len(complete),
+        "excluded_invalid": {
+            "count": len(excluded),
+            "examples": [{"id": d.id, "issues": i} for d, i in excluded[:10]],
+        },
+        "in_progress": {
+            "count": len(open_),
+            "by_stage_reached": dict(sorted(stages.items())),
+            "median_elapsed_hours_so_far": _r(percentile([d.elapsed_hours for d in open_], 0.5)),
+            "note": "Censored: not yet verified, so not part of decision latency percentiles",
+        },
+        "throughput_per_week": _r(len(times) / weeks) if comparable else None,
         "decision_latency_hours": {
+            "basis": f"{len(complete)} complete decisions",
             "median": _r(percentile(totals, 0.5)),
             "p75": _r(percentile(totals, 0.75)),
             "p90": _r(percentile(totals, 0.9)),
         },
         "components_median_hours": {p: _r(v) for p, v in comp_medians.items()},
+        "attribution_cohort": len(cohort),
         "components_share": comp_share,
-        "dominant_component": max(comp_medians, key=lambda p: comp_medians[p] or 0) if comp_sum else None,
+        "components_share_time_weighted": comp_share_tw,
+        "share_basis": "components_share: mean of per-decision proportions; time_weighted: summed component time / summed latency",
+        "dominant_component": dominant,
         "approval_queue_time": {
             "median_queue_hours": _r(percentile(q, 0.5)),
             "p90_queue_hours": _r(percentile(q, 0.9)),
             "median_active_review_hours": _r(percentile(a, 0.5)),
             "queue_share_of_approval_time": _r(q_share, 3),
+            "basis": "time-weighted over decisions whose approval steps all have submitted, started and completed times",
+            "decisions_with_timing": len(timed),
+            "decisions_with_unknown_timing": len(with_approvals) - len(timed),
             "mean_handoffs": _r(mean(d.handoffs for d in with_approvals)) if with_approvals else None,
         },
         "review_loop_count": {
@@ -111,22 +171,26 @@ def summarize(decisions: List[Decision]) -> Dict[str, Any]:
             "share_over_tier_cap": _r(len(over_loop_cap) / len(with_approvals), 3) if with_approvals else None,
         },
         "escalation_frequency": {
-            "per_decision": _r(esc_total / n, 3),
+            "per_decision": _r(esc_total / len(valid), 3) if valid else None,
+            "basis": "per_decision counts escalation events; share_inappropriate counts escalated decisions a person judged",
+            "judged": len(judged),
             "share_inappropriate": _r(len(inappropriate) / len(judged), 3) if judged else None,
         },
         "rework_churn": {
-            "rate": _r(len(reworked) / n, 3),
+            "rate": _r(len(reworked) / len(valid), 3) if valid else None,
             "hours": _r(sum(d.rework_hours for d in reworked)),
         },
         "tier_sla": {
-            "evaluated": len(sla),
-            "breach_rate": _r(len(breaches) / len(sla), 3) if sla else None,
+            "evaluated": len(sla_eval),
+            "breach_rate": _r(len(breaches) / len(sla_eval), 3) if sla_eval else None,
         },
         "incident_decisions": {
             "count": len(incidents),
-            "median_latency_hours": _r(percentile(inc_totals, 0.5)),
-            "median_diagnosis_hours": _r(percentile(inc_diag, 0.5)),
-            "median_coordination_hours": _r(percentile(inc_coord, 0.5)),
+            "complete": len(inc_done),
+            "median_latency_hours": _r(percentile([d.total_latency for d in inc_done], 0.5)),
+            "median_diagnosis_hours": _r(percentile([d.analysis_time for d in incidents if d.analysis_time is not None], 0.5)),
+            "median_coordination_hours": _r(percentile([d.coordination_approval for d in incidents if d.coordination_approval is not None], 0.5)),
+            "coordination_share": _r(mean(d.coordination_approval / d.total_latency for d in inc_cohort), 3) if inc_cohort else None,
         },
     }
 
@@ -166,7 +230,8 @@ def diagnose(summary: Dict[str, Any], thresholds: Optional[Dict[str, float]] = N
     if dom:
         share = summary["components_share"].get(dom)
         out.append({
-            "signal": f"Largest latency component: {dom.replace('_', ' ')} ({share:.0%} of median path)" if share else f"Largest component: {dom}",
+            "signal": (f"Largest latency component: {dom.replace('_', ' ')} ({share:.0%} of a typical decision's time,"
+                       f" {summary['attribution_cohort']} fully observed decisions)") if share else f"Largest component: {dom}",
             "pattern": PATTERN_FOR[dom],
             "severity": "high" if share and share > 0.5 else "medium",
         })
@@ -188,7 +253,7 @@ def diagnose(summary: Dict[str, Any], thresholds: Optional[Dict[str, float]] = N
         })
 
     ef = summary["escalation_frequency"]
-    if ef["per_decision"] > t["escalation_per_decision"]:
+    if ef["per_decision"] is not None and ef["per_decision"] > t["escalation_per_decision"]:
         out.append({
             "signal": f"{ef['per_decision']:.2f} escalations per decision",
             "pattern": "Decision rights: authority sits too high for the risk; push routine calls down",
@@ -202,7 +267,7 @@ def diagnose(summary: Dict[str, Any], thresholds: Optional[Dict[str, float]] = N
         })
 
     rc = summary["rework_churn"]
-    if rc["rate"] > t["rework_rate"]:
+    if rc["rate"] is not None and rc["rate"] > t["rework_rate"]:
         out.append({
             "signal": f"Rework churn {rc['rate']:.0%}",
             "pattern": "Criticality mismatch: decisions are moving faster than their consequence allows; re-tier or improve context",
@@ -218,12 +283,17 @@ def diagnose(summary: Dict[str, Any], thresholds: Optional[Dict[str, float]] = N
         })
 
     inc = summary["incident_decisions"]
-    if inc["count"] and inc["median_latency_hours"]:
-        coord = inc["median_coordination_hours"] or 0
-        if coord / inc["median_latency_hours"] > t["incident_coord_share"]:
-            out.append({
-                "signal": f"Incidents: {coord:.1f}h of {inc['median_latency_hours']:.1f}h median is coordination, not diagnosis",
-                "pattern": "Pre-delegated incident authority (incident commander may roll back without approval)",
-                "severity": "high",
-            })
+    if inc["coordination_share"] is not None and inc["coordination_share"] > t["incident_coord_share"]:
+        out.append({
+            "signal": f"Incidents: {inc['coordination_share']:.0%} of a typical incident decision's time is coordination, not diagnosis",
+            "pattern": "Pre-delegated incident authority (incident commander may roll back without approval)",
+            "severity": "high",
+        })
+    ex = summary["excluded_invalid"]["count"]
+    if ex:
+        out.append({
+            "signal": f"{ex} decision(s) excluded: timestamps run backwards or mix timezone styles",
+            "pattern": "Fix the source data (see excluded_invalid.examples) before relying on these figures",
+            "severity": "medium",
+        })
     return out

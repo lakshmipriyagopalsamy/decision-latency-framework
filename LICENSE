@@ -2,9 +2,11 @@ MIT License
 
 Copyright (c) 2026 Lakshmi Priya Gopalsamy
 
-This licence applies to the source code in this repository (declat/, web/*.js,
-web/index.html, tools/, tests/, examples/*.py). PLAYBOOK.md, docs/ and
-declat/scenarios/ are licensed separately under CC BY 4.0 (see LICENSE-CC-BY-4.0.md).
+This licence applies to the source code in this repository (declat/ except
+declat/scenarios/, web/, tools/, tests/) and to everything in examples/,
+including the example YAML policies, rights and requests and the synthetic JSON
+decision logs. PLAYBOOK.md, docs/ and declat/scenarios/ are licensed separately
+under CC BY 4.0 (see LICENSE-CC-BY-4.0.md).
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

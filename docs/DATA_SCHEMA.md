@@ -1,6 +1,10 @@
 # Decision log schema
 
-`declat analyze`, `declat authority` and the browser's *Measure a log* tab accept CSV, JSON (an array, or `{"decisions": [...]}`), JSONL or YAML. Timestamps are ISO 8601 (`2026-03-02T09:10`, with an optional offset or `Z`). Unknown columns are kept in `extra` and ignored.
+`declat analyze`, `declat authority` and the browser's *Measure a log* tab accept CSV, JSON (an array, or `{"decisions": [...]}`), JSONL or YAML. Timestamps are ISO 8601 (`2026-03-02T09:10`, with an optional offset or `Z`). Use one convention per log: a decision that mixes offset-bearing and naive timestamps is excluded and reported, not guessed. Unknown columns are kept in `extra` and ignored.
+
+**Validation.** The loader stops on malformed fields and names the file, record and field: a missing or duplicate `id`, a `tier` other than T0–T3, a boolean that is not true/false/yes/no/1/0 (case-insensitive; empty means unknown), negative `rework_hours`, an unknown approval `outcome`, unparseable timestamps or approvals JSON. Decisions whose stages run backwards, or that mix timezone styles, are loaded but excluded from the figures and listed under `excluded_invalid`.
+
+**Completion.** A decision is complete when it has `event_at` and `verified_at`. Only complete decisions enter latency percentiles, SLA rates and component attribution; others are reported as in progress with the stage reached.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -17,7 +21,8 @@
 | `verified_at` | timestamp | Outcome confirmed |
 | `approvals` | list (JSON string in CSV) | One object per hand-off: `approver`, `submitted_at`, `started_at`, `completed_at`, `outcome` (`approved`, `changes_requested`, `rejected` or `escalated`) |
 | `escalations` | int | Number of escalations |
-| `escalation_appropriate` | bool / empty | Judged after the fact (ideally by a blind rater) |
+| `escalation_appropriate` | bool / empty | Judged after the fact (ideally by a blind rater). For an escalated decision: was escalating right? For one not escalated: would escalating have been right? |
+| `escalation_needed` | bool / empty | Judged after the fact: should this decision have been escalated? Takes precedence for decisions that were not escalated |
 | `escalated` | bool | Used by `declat authority` |
 | `decided_by`, `actor_level` | string, L0–L4 | Used by `declat authority` |
 | `reworked`, `rework_hours` | bool, number | Decision reversed or redone, and the cost |
@@ -43,4 +48,4 @@ D-1,Raise gateway timeout,shared_infrastructure,platform,T2,2026-03-02T09:00,202
 | implemented_at | Deploy event |
 | verified_at | Post-deploy check passed, canary promoted, ticket closed with confirmation |
 
-Mark reconstructed timestamps (for example with an `estimated: true` column) so they can be excluded in sensitivity analysis.
+Mark reconstructed timestamps with an `estimated: true` column, then compare `declat analyze LOG` with `declat analyze LOG --exclude-estimated` as a sensitivity analysis. The browser does not apply this filter.

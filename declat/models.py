@@ -15,12 +15,26 @@ as five measurable components between six timestamps:
 Coordination + approval is further split, as the paper recommends, into
 *active review* time and *queue wait* time, using the approval steps recorded
 on the decision.
+
+Measurement rules:
+  * Total latency exists only for *complete* decisions (event, or recognition,
+    through verification). Decisions not yet verified are in-progress
+    (right-censored) observations: `elapsed_hours` and `stage_reached` describe
+    them, and they never enter completed-latency percentiles.
+  * Timestamps must run forward and must not mix timezone-aware and naive
+    values. Violations are listed by `issues()`; spans that would be negative or
+    are not comparable are reported as None, never clamped to zero.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
+
+OUTCOMES = {"approved", "changes_requested", "rejected", "escalated"}
+TIER_VALUES = {"T0", "T1", "T2", "T3"}
+
+STAGES = ("event_at", "recognized_at", "analysis_done_at", "approved_at", "implemented_at", "verified_at")
 
 PHASES = (
     "recognition_lag",
@@ -45,6 +59,17 @@ def hours(delta: Optional[timedelta]) -> Optional[float]:
     return None if delta is None else delta.total_seconds() / 3600.0
 
 
+def span(a: Optional[datetime], b: Optional[datetime]) -> Optional[float]:
+    """Hours from a to b; None if either is missing, they are not comparable
+    (aware vs naive) or b is before a."""
+    if a is None or b is None:
+        return None
+    if (a.tzinfo is None) != (b.tzinfo is None):
+        return None
+    h = hours(b - a)
+    return h if h >= 0 else None
+
+
 @dataclass
 class ApprovalStep:
     """One hand-off in an approval chain.
@@ -62,26 +87,44 @@ class ApprovalStep:
     outcome: str = "approved"
 
     @property
-    def queue_hours(self) -> float:
-        if self.submitted_at and self.started_at:
-            return max(0.0, hours(self.started_at - self.submitted_at))
-        return 0.0
+    def queue_hours(self) -> Optional[float]:
+        """Waiting time; None (unknown) unless both submitted_at and started_at exist."""
+        return span(self.submitted_at, self.started_at)
 
     @property
-    def active_hours(self) -> float:
-        start = self.started_at or self.submitted_at
-        if start and self.completed_at:
-            return max(0.0, hours(self.completed_at - start))
-        return 0.0
+    def active_hours(self) -> Optional[float]:
+        """Review time; None (unknown) without started_at. Review is never assumed
+        to start at submission, which would count queue time as review."""
+        return span(self.started_at, self.completed_at)
+
+    @property
+    def timed(self) -> bool:
+        return self.queue_hours is not None and self.active_hours is not None
+
+    def issues(self) -> List[str]:
+        out = []
+        seq = [("submitted_at", self.submitted_at), ("started_at", self.started_at), ("completed_at", self.completed_at)]
+        seq = [(n, t) for n, t in seq if t is not None]
+        for (n1, t1), (n2, t2) in zip(seq, seq[1:]):
+            if (t1.tzinfo is None) != (t2.tzinfo is None):
+                out.append(f"approval {self.approver}: {n1} and {n2} mix timezone-aware and naive times")
+            elif t2 < t1:
+                out.append(f"approval {self.approver}: {n2} is before {n1}")
+        return out
 
     @classmethod
     def from_dict(cls, d: Dict[str, Any]) -> "ApprovalStep":
+        if not isinstance(d, dict):
+            raise ValueError(f"approval step must be an object, got {d!r}")
+        outcome = str(d.get("outcome", "approved"))
+        if outcome not in OUTCOMES:
+            raise ValueError(f"approval outcome {outcome!r} must be one of {sorted(OUTCOMES)}")
         return cls(
             approver=str(d.get("approver", "unknown")),
             submitted_at=parse_ts(d.get("submitted_at")),
             started_at=parse_ts(d.get("started_at")),
             completed_at=parse_ts(d.get("completed_at")),
-            outcome=str(d.get("outcome", "approved")),
+            outcome=outcome,
         )
 
 
@@ -112,9 +155,7 @@ class Decision:
 
     # ---- component latencies (hours) -------------------------------------
     def _span(self, a: Optional[datetime], b: Optional[datetime]) -> Optional[float]:
-        if a is None or b is None:
-            return None
-        return max(0.0, hours(b - a))
+        return span(a, b)
 
     @property
     def recognition_lag(self) -> Optional[float]:
@@ -137,27 +178,73 @@ class Decision:
         return self._span(self.implemented_at, self.verified_at)
 
     @property
-    def total_latency(self) -> Optional[float]:
-        """Event to verified implementation. Falls back to the last known stage."""
-        end = self.verified_at or self.implemented_at or self.approved_at
-        start = self.event_at or self.recognized_at
-        return self._span(start, end)
+    def start_at(self) -> Optional[datetime]:
+        """Earliest known start: the event, else recognition (for elapsed time only)."""
+        return self.event_at or self.recognized_at
 
     @property
     def complete(self) -> bool:
+        """A fully observed decision: event_at and verified_at both recorded.
+        Without event_at the recognition lag is unknown, so starting the clock at
+        recognition would understate latency."""
         return self.event_at is not None and self.verified_at is not None
+
+    @property
+    def total_latency(self) -> Optional[float]:
+        """Event to verified implementation. None unless complete."""
+        return self._span(self.event_at, self.verified_at) if self.complete else None
+
+    @property
+    def stage_reached(self) -> str:
+        for name in ("verified_at", "implemented_at", "approved_at", "analysis_done_at", "recognized_at", "event_at"):
+            if getattr(self, name) is not None:
+                return name[:-3]
+        return "none"
+
+    @property
+    def elapsed_hours(self) -> Optional[float]:
+        """Start to the last stage reached. For in-progress decisions this is a
+        lower bound (censored), not a latency."""
+        last = self.verified_at or self.implemented_at or self.approved_at or self.analysis_done_at or self.recognized_at
+        return self._span(self.start_at, last)
+
+    @property
+    def elapsed_to_date(self) -> Optional[float]:
+        """Alias of elapsed_hours: elapsed time to the latest stage observed."""
+        return self.elapsed_hours
 
     def components(self) -> Dict[str, Optional[float]]:
         return {p: getattr(self, p) for p in PHASES}
 
+    def issues(self) -> List[str]:
+        """Data-quality problems that make this decision's timings unreliable."""
+        out: List[str] = []
+        stamps = [(n, getattr(self, n)) for n in STAGES if getattr(self, n) is not None]
+        everything = [t for _, t in stamps] + [
+            t for a in self.approvals for t in (a.submitted_at, a.started_at, a.completed_at) if t is not None]
+        if len({t.tzinfo is None for t in everything}) > 1:
+            out.append("mixes timezone-aware and naive timestamps")
+            return out
+        for (n1, t1), (n2, t2) in zip(stamps, stamps[1:]):
+            if t2 < t1:
+                out.append(f"{n2} is before {n1}")
+        for a in self.approvals:
+            out += a.issues()
+        return out
+
     # ---- approval proxies ---------------------------------------------------
     @property
-    def approval_queue_hours(self) -> float:
-        return sum(s.queue_hours for s in self.approvals)
+    def approval_timing_known(self) -> bool:
+        """True when every approval step has both queue and review times."""
+        return bool(self.approvals) and all(a.timed for a in self.approvals)
 
     @property
-    def approval_active_hours(self) -> float:
-        return sum(s.active_hours for s in self.approvals)
+    def approval_queue_hours(self) -> Optional[float]:
+        return sum(a.queue_hours for a in self.approvals) if self.approval_timing_known else None
+
+    @property
+    def approval_active_hours(self) -> Optional[float]:
+        return sum(a.active_hours for a in self.approvals) if self.approval_timing_known else None
 
     @property
     def review_loops(self) -> int:
@@ -183,34 +270,58 @@ class Decision:
         tags = d.get("tags") or []
         if isinstance(tags, str):
             tags = [t.strip() for t in tags.replace(";", ",").split(",") if t.strip()]
-        esc_ok = d.get("escalation_appropriate")
-        if isinstance(esc_ok, str):
-            esc_ok = {"true": True, "false": False, "": None}.get(esc_ok.strip().lower())
+        if d.get("id") in (None, ""):
+            raise ValueError("every decision needs an 'id'")
+        tier = d.get("tier") or None
+        if tier is not None and tier not in TIER_VALUES:
+            raise ValueError(f"tier {tier!r} must be one of T0, T1, T2, T3")
+        rework_hours = float(d.get("rework_hours") or 0.0)
+        if rework_hours < 0:
+            raise ValueError(f"rework_hours cannot be negative ({rework_hours})")
+        approvals = d.get("approvals") or []
+        if not isinstance(approvals, list):
+            raise ValueError("approvals must be a list of steps")
         return cls(
             id=str(d["id"]),
             title=str(d.get("title", "")),
             decision_type=str(d.get("decision_type", "general") or "general"),
             team=str(d.get("team", "unassigned") or "unassigned"),
-            tier=(d.get("tier") or None),
+            tier=tier,
             event_at=parse_ts(d.get("event_at")),
             recognized_at=parse_ts(d.get("recognized_at")),
             analysis_done_at=parse_ts(d.get("analysis_done_at")),
             approved_at=parse_ts(d.get("approved_at")),
             implemented_at=parse_ts(d.get("implemented_at")),
             verified_at=parse_ts(d.get("verified_at")),
-            approvals=[ApprovalStep.from_dict(a) for a in (d.get("approvals") or [])],
+            approvals=[ApprovalStep.from_dict(a) for a in approvals],
             escalations=int(d.get("escalations") or 0),
-            escalation_appropriate=esc_ok,
-            reworked=_truthy(d.get("reworked")),
-            rework_hours=float(d.get("rework_hours") or 0.0),
-            incident=_truthy(d.get("incident")),
+            escalation_appropriate=tri_bool(d.get("escalation_appropriate"), "escalation_appropriate"),
+            reworked=bool(tri_bool(d.get("reworked"), "reworked")),
+            rework_hours=rework_hours,
+            incident=bool(tri_bool(d.get("incident"), "incident")),
             tags=list(tags),
             summary=str(d.get("summary", "")),
             extra={k: v for k, v in d.items() if k not in known},
         )
 
 
-def _truthy(v: Any) -> bool:
-    if isinstance(v, str):
-        return v.strip().lower() in {"1", "true", "yes", "y"}
-    return bool(v)
+_TRUE = {"1", "true", "yes", "y"}
+_FALSE = {"0", "false", "no", "n"}
+
+
+def tri_bool(v: Any, name: str = "value") -> Optional[bool]:
+    """Strict boolean parsing shared by every loader: True, False, or None when
+    empty. Any other value is an error rather than a guess (case-insensitive,
+    so CSV "False" is false)."""
+    if v is None or v == "":
+        return None
+    if isinstance(v, bool):
+        return v
+    if isinstance(v, (int, float)) and v in (0, 1):
+        return bool(v)
+    t = str(v).strip().lower()
+    if t in _TRUE:
+        return True
+    if t in _FALSE:
+        return False
+    raise ValueError(f"{name} must be true or false, got {v!r}")

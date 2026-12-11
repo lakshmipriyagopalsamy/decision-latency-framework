@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Optional
 
 from .criticality import TIERS
+from .models import tri_bool
 
 DEFAULT_LADDER: List[Dict[str, Any]] = [
     {
@@ -60,32 +61,49 @@ DEMOTE_WHEN = {"missed_escalations_at_least": 2, "rework_rate_above": 0.5}
 class TrackRecord:
     """Evidence about one actor's judgment.
 
-    decisions            - decisions made
-    reworked             - decisions later reversed or redone
-    escalations_needed   - decisions that genuinely needed escalation
-    escalated_correctly  - of those, how many were escalated (on time)
-    premature_escalations- escalations of decisions the actor could have made
-    missed_escalations   - decisions made above the actor's authority that should have been escalated
+    decisions             - decisions made
+    reworked              - decisions reversed or redone; see rework_basis
+    rework_basis          - "observed" (actual reversals, from a decision log) or
+                            "expected" (sum of estimated rework risk, e.g. in simulations)
+    escalations_needed    - decisions that needed escalation
+    escalated_correctly   - of those, how many were escalated
+    premature_escalations - escalations a person judged unnecessary (or, with no
+                            human judgment, escalations of decisions within formal authority)
+    missed_escalations    - needed escalations that did not happen (formal or risk-based)
+
+    Evidence breakdown (related but different measurements):
+    formal_authority_violations - decided above the authority ladder without escalating
+    risk_based_misses           - within formal authority, but a person judged that
+                                  escalation was needed (uncertainty, dependency, constraint)
+    human_assessed              - escalation verdicts that came from a person
+    inferred                    - verdicts inferred from the ladder alone
     """
 
     actor: str
-    decisions: int = 0
-    reworked: int = 0
-    escalations_needed: int = 0
-    escalated_correctly: int = 0
-    premature_escalations: int = 0
-    missed_escalations: int = 0
+    decisions: float = 0
+    reworked: float = 0
+    escalations_needed: float = 0
+    escalated_correctly: float = 0
+    premature_escalations: float = 0
+    missed_escalations: float = 0
+    rework_basis: str = "observed"
+    formal_authority_violations: float = 0
+    risk_based_misses: float = 0
+    human_assessed: int = 0
+    inferred: int = 0
 
     @property
     def rework_rate(self) -> float:
         return self.reworked / self.decisions if self.decisions else 0.0
 
     @property
-    def escalation_accuracy(self) -> float:
-        """Share of escalation calls made correctly, penalising both premature and missed."""
+    def escalation_accuracy(self) -> Optional[float]:
+        """Share of escalation calls made correctly, penalising both premature and
+        missed. None means insufficient evidence (no escalation calls observed),
+        which is not the same as perfect performance."""
         calls = self.escalations_needed + self.premature_escalations
         if calls == 0:
-            return 1.0
+            return None
         return self.escalated_correctly / calls
 
     def to_dict(self) -> Dict[str, Any]:
@@ -93,15 +111,28 @@ class TrackRecord:
             "actor": self.actor,
             "decisions": self.decisions,
             "rework_rate": round(self.rework_rate, 3),
-            "escalation_accuracy": round(self.escalation_accuracy, 3),
+            "rework_basis": self.rework_basis,
+            "formal_authority_violations": self.formal_authority_violations,
+            "risk_based_misses": self.risk_based_misses,
+            "escalation_evidence": {"human_assessed": self.human_assessed, "inferred_from_ladder": self.inferred},
+            "escalation_accuracy": None if self.escalation_accuracy is None else round(self.escalation_accuracy, 3),
             "premature_escalations": self.premature_escalations,
             "missed_escalations": self.missed_escalations,
         }
 
 
+def _rung(level: str, ladder) -> Dict[str, Any]:
+    for r in ladder:
+        if r["level"] == level:
+            return r
+    raise ValueError(f"unknown authority level {level!r}; use one of {[r['level'] for r in ladder]}")
+
+
 def can_decide(level: str, tier: str, ladder=None) -> bool:
     ladder = ladder or DEFAULT_LADDER
-    rung = next(r for r in ladder if r["level"] == level)
+    if tier not in TIERS:
+        raise ValueError(f"unknown tier {tier!r}; use one of {list(TIERS)}")
+    rung = _rung(level, ladder)
     max_t = rung["max_autonomous_tier"]
     return max_t is not None and TIERS.index(tier) <= TIERS.index(max_t)
 
@@ -109,11 +140,15 @@ def can_decide(level: str, tier: str, ladder=None) -> bool:
 def _meets(rec: TrackRecord, crit: Dict[str, Any]) -> List[str]:
     gaps = []
     if rec.decisions < crit.get("min_decisions", 0):
-        gaps.append(f"needs {crit['min_decisions'] - rec.decisions} more recorded decisions")
+        gaps.append(f"needs {round(crit['min_decisions'] - rec.decisions, 3):g} more recorded decisions")
     if "max_rework_rate" in crit and rec.rework_rate > crit["max_rework_rate"]:
-        gaps.append(f"rework rate {rec.rework_rate:.0%} > {crit['max_rework_rate']:.0%}")
-    if "min_escalation_accuracy" in crit and rec.escalation_accuracy < crit["min_escalation_accuracy"]:
-        gaps.append(f"escalation accuracy {rec.escalation_accuracy:.0%} < {crit['min_escalation_accuracy']:.0%}")
+        label = "expected rework risk" if rec.rework_basis == "expected" else "rework rate"
+        gaps.append(f"{label} {rec.rework_rate:.0%} > {crit['max_rework_rate']:.0%}")
+    # No escalation calls yet: insufficient evidence, reported but not a gap,
+    # because people cannot manufacture escalation situations to qualify.
+    acc = rec.escalation_accuracy
+    if "min_escalation_accuracy" in crit and acc is not None and acc < crit["min_escalation_accuracy"]:
+        gaps.append(f"escalation accuracy {acc:.0%} < {crit['min_escalation_accuracy']:.0%}")
     if "max_missed_escalations" in crit and rec.missed_escalations > crit["max_missed_escalations"]:
         gaps.append(f"{rec.missed_escalations} missed escalation(s); allowed {crit['max_missed_escalations']}")
     return gaps
@@ -135,7 +170,7 @@ class AuthorityAssessment:
 def assess(rec: TrackRecord, current: str = "L0", ladder=None, demote_when=None) -> AuthorityAssessment:
     ladder = ladder or DEFAULT_LADDER
     demote_when = demote_when or DEMOTE_WHEN
-    idx = next(i for i, r in enumerate(ladder) if r["level"] == current)
+    idx = ladder.index(_rung(current, ladder))
 
     if idx > 0 and (
         rec.missed_escalations >= demote_when["missed_escalations_at_least"]
@@ -150,18 +185,29 @@ def assess(rec: TrackRecord, current: str = "L0", ladder=None, demote_when=None)
     if crit is None:
         return AuthorityAssessment(rec.actor, current, current, "hold", reasons=["Top of ladder"])
     gaps = _meets(rec, crit)
+    notes = ["Escalation accuracy: insufficient evidence (no escalation calls yet)"] if rec.escalation_accuracy is None else []
     if not gaps:
         nxt = ladder[idx + 1]
         return AuthorityAssessment(
             rec.actor, current, nxt["level"], "promote",
-            reasons=[f"Meets all criteria for {nxt['level']} ({nxt['name']}): autonomous up to {nxt['max_autonomous_tier']}"],
+            reasons=[f"Meets all criteria for {nxt['level']} ({nxt['name']}): autonomous up to {nxt['max_autonomous_tier']}"] + notes,
         )
-    return AuthorityAssessment(rec.actor, current, current, "hold", gaps_to_next=gaps)
+    return AuthorityAssessment(rec.actor, current, current, "hold", reasons=notes, gaps_to_next=gaps)
 
 
 def records_from_decisions(rows: Iterable[Dict[str, Any]], ladder=None) -> Dict[str, TrackRecord]:
-    """Build track records from decision-log rows with fields:
-    decided_by, actor_level, tier, escalated (bool), reworked (bool), escalation_appropriate.
+    """Build track records from decision-log rows.
+
+    Fields used: decided_by, actor_level, tier, escalated / escalations, reworked,
+    and two optional human judgments:
+      escalation_appropriate - for an escalated decision: was escalating right?
+                               For one that was not escalated, read as "escalating
+                               would have been appropriate" when escalation_needed
+                               is absent.
+      escalation_needed      - for any decision: should it have been escalated?
+    A person's judgment takes precedence over inference from the ladder, because
+    formal authority does not capture uncertainty, unusual dependencies or
+    business constraints. Formal violations are still counted separately.
     """
     out: Dict[str, TrackRecord] = {}
     for row in rows:
@@ -170,25 +216,46 @@ def records_from_decisions(rows: Iterable[Dict[str, Any]], ladder=None) -> Dict[
             continue
         rec = out.setdefault(actor, TrackRecord(actor=actor))
         rec.decisions += 1
-        if _b(row.get("reworked")):
+        if tri_bool(row.get("reworked"), "reworked"):
             rec.reworked += 1
-        tier = row.get("tier")
-        level = row.get("actor_level")
-        escalated = _b(row.get("escalated")) or int(row.get("escalations") or 0) > 0
-        if tier and level:
-            needed = not can_decide(level, tier, ladder)
+        tier, level = row.get("tier"), row.get("actor_level")
+        escalated = bool(tri_bool(row.get("escalated"), "escalated")) or int(row.get("escalations") or 0) > 0
+        formal = (not can_decide(level, tier, ladder)) if (tier and level) else None
+        appropriate = tri_bool(row.get("escalation_appropriate"), "escalation_appropriate")
+        needed_h = tri_bool(row.get("escalation_needed"), "escalation_needed")
+        if not escalated and needed_h is None:
+            needed_h = appropriate
+
+        if escalated:
+            if appropriate is not None:
+                needed, human = appropriate, True
+            elif needed_h is not None:
+                needed, human = needed_h, True
+            elif formal is not None:
+                needed, human = formal, False
+            else:
+                continue  # no evidence either way
             if needed:
                 rec.escalations_needed += 1
-                if escalated:
-                    rec.escalated_correctly += 1
-                else:
-                    rec.missed_escalations += 1
-            elif escalated:
+                rec.escalated_correctly += 1
+            else:
                 rec.premature_escalations += 1
+        else:
+            if formal:
+                rec.formal_authority_violations += 1
+            if needed_h is not None:
+                needed, human = needed_h, True
+                if needed_h and not formal:
+                    rec.risk_based_misses += 1
+            elif formal is not None:
+                needed, human = formal, False
+            else:
+                continue
+            if needed:
+                rec.escalations_needed += 1
+                rec.missed_escalations += 1
+        if human:
+            rec.human_assessed += 1
+        else:
+            rec.inferred += 1
     return out
-
-
-def _b(v: Optional[Any]) -> bool:
-    if isinstance(v, str):
-        return v.strip().lower() in {"1", "true", "yes", "y"}
-    return bool(v)

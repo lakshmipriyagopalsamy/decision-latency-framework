@@ -635,12 +635,12 @@
    "Risk to data is high so I escalate to the owner with evidence from the logs.",
    ""
   ],
-  "overall": 0.532,
+  "overall": 0.498,
   "scores": {
    "clarity": null,
    "criticality": 0.5,
    "authority": 0.7,
-   "drive": 0.559,
+   "drive": 0.392,
    "outcome": 0.9,
    "reasoning": 0.0
   }

@@ -70,7 +70,7 @@ AI code generation has compressed technical work from hours to minutes. Organiza
 Install the toolkit:
 
 ```bash
-pip install .            # from the repository root; Python 3.10+, PyYAML
+pip install .            # from the repository root; Python 3.9+, PyYAML
 declat --help
 ```
 
@@ -91,7 +91,7 @@ declat --help
    declat analyze decisions.csv --by decision_type --rights rights.yaml
    ```
 
-5. **Write down three numbers:** median decision latency, the queue share of approval time, and the rework rate. These are your before-picture.
+5. **Write down three numbers:** median decision latency (complete decisions only), the queue share of approval time, and the rework rate. Note how many decisions were in progress or excluded for bad timestamps: the three numbers describe only the complete ones. These are your before-picture.
 
 ### Days 16–30: diagnose
 
@@ -278,10 +278,12 @@ pytest && node tools/check_js_parity.mjs
 ### 5.1 Measurement protocol
 
 1. **Unit of analysis:** a decision with a trigger event and a verified outcome. Exclude decisions abandoned before approval, but record them separately: the paper notes that much decision effort never reaches implementation.
-2. **Timestamps:** take each one from a system of record where possible (tickets, VCS, CI/CD, chat). Mark any that were reconstructed.
-3. **Approvals:** one row per hand-off, with `submitted_at`, `started_at` and `completed_at` so waiting and reviewing can be separated.
-4. **Quality:** record `reworked` at least 30 days after implementation, and record `escalation_appropriate` by blind second rating.
-5. **Tiering:** classify at decision time with `declat classify` and keep the inputs, so tiering can be audited.
+2. **Timestamps:** take each one from a system of record where possible (tickets, VCS, CI/CD, chat). Use one timezone convention per log. Mark reconstructed rows `estimated: true` and report results with and without them (`--exclude-estimated`).
+3. **Completion and censoring:** latency is reported for complete decisions only (`event_at` and `verified_at`). Report the in-progress and excluded counts alongside every latency figure, and analyse in-progress decisions as censored observations, not as short latencies.
+4. **Approvals:** one row per hand-off, with `submitted_at`, `started_at` and `completed_at` so waiting and reviewing can be separated.
+5. **Quality:** record `reworked` at least 30 days after implementation, and record `escalation_appropriate` / `escalation_needed` by blind second rating. Report how many authority verdicts were human-assessed versus inferred from the ladder.
+6. **Attribution:** state which share you report: the mean per-decision share (`components_share`, the typical decision) or the time-weighted share (where total time goes). They answer different questions and can differ widely.
+7. **Tiering:** classify at decision time with `declat classify` and keep the inputs, so tiering can be audited.
 
 ### 5.2 Hypotheses the toolkit supports testing
 

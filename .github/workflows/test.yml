@@ -18,5 +18,14 @@ jobs:
           node-version: "22"
       - run: pip install ".[test]"
       - run: declat scenarios --validate
+      - run: python tools/make_golden.py --check
       - run: pytest -q
       - run: node tools/check_js_parity.mjs
+      - name: Build the wheel and smoke-test it in a clean environment
+        run: |
+          pip install build
+          python -m build --wheel --outdir dist
+          python -m venv /tmp/wheel-test
+          /tmp/wheel-test/bin/pip install dist/*.whl
+          cd /tmp && /tmp/wheel-test/bin/declat scenarios --validate
+          /tmp/wheel-test/bin/declat analyze "$GITHUB_WORKSPACE/examples/sample-decisions.json" > /dev/null

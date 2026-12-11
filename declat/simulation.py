@@ -52,6 +52,8 @@ REASONING_CONCEPTS = {
     "verification": r"\b(monitor|verify|check|alert|watch|canary|dashboard|follow up|follow-up|confirm)",
 }
 
+EFFECT_KEYS = {"hours", "review_loops", "clarified", "criticality_read", "escalation", "authority", "rework_risk"}
+
 PROFICIENCY = [(0.8, "Day-one ready"), (0.5, "Developing"), (0.0, "Emerging")]
 
 
@@ -84,36 +86,81 @@ def load_library(folder: str) -> Dict[str, Dict[str, Any]]:
     files = sorted(list(Path(folder).glob("*.yaml")) + list(Path(folder).glob("*.json")))
     for p in files:
         s = load_scenario(str(p))
+        if s.get("id") in lib:
+            raise ValueError(f"duplicate scenario id {s.get('id')!r} in {p.name}")
         lib[s["id"]] = s
     return lib
 
 
 def validate_scenario(s: Dict[str, Any]) -> List[str]:
+    """Return a list of problems; empty means the scenario is valid."""
     errs = []
-    for k in ("id", "title", "briefing", "steps", "start"):
+    for k in ("id", "title", "briefing", "steps", "start", "tier", "time_budget_hours"):
         if k not in s:
             errs.append(f"missing '{k}'")
     if errs:
         return errs
-    ids = {st["id"] for st in s["steps"]}
-    if s["start"] not in ids:
+    if s["tier"] not in TIER_PROFILES:
+        errs.append(f"bad tier {s['tier']!r}")
+    if s.get("unlock_level", "L0") not in [r["level"] for r in DEFAULT_LADDER]:
+        errs.append(f"bad unlock_level {s.get('unlock_level')!r}")
+    if not isinstance(s["time_budget_hours"], (int, float)) or s["time_budget_hours"] <= 0:
+        errs.append("time_budget_hours must be a positive number")
+    if not isinstance(s["steps"], list) or not s["steps"]:
+        return errs + ["steps must be a non-empty list"]
+    ids = [st.get("id") for st in s["steps"]]
+    dupes = sorted({i for i in ids if ids.count(i) > 1})
+    if dupes:
+        errs.append(f"duplicate step id(s) {dupes}")
+    idset = set(ids)
+    if s["start"] not in idset:
         errs.append(f"start '{s['start']}' is not a step")
-    if s.get("tier") and s["tier"] not in TIER_PROFILES:
-        errs.append(f"bad tier {s['tier']}")
     for st in s["steps"]:
-        if not st.get("choices"):
-            errs.append(f"step {st['id']} has no choices")
-        for c in st.get("choices", []):
+        sid = st.get("id")
+        if "ask_rationale" in st and not isinstance(st["ask_rationale"], bool):
+            errs.append(f"step {sid}: ask_rationale must be true or false")
+        choices = st.get("choices") or []
+        if not choices:
+            errs.append(f"step {sid} has no choices")
+        cids = [c.get("id") for c in choices]
+        cd = sorted({i for i in cids if cids.count(i) > 1})
+        if cd:
+            errs.append(f"step {sid}: duplicate choice id(s) {cd}")
+        for c in choices:
+            where = f"{sid}/{c.get('id')}"
             nxt = c.get("next")
-            if nxt and nxt not in ids:
-                errs.append(f"{st['id']}/{c['id']}: next '{nxt}' not found")
+            if nxt and nxt not in idset:
+                errs.append(f"{where}: next '{nxt}' not found")
             e = c.get("effects", {})
+            unknown = set(e) - EFFECT_KEYS
+            if unknown:
+                errs.append(f"{where}: unknown effect(s) {sorted(unknown)}")
+            for k in ("hours", "review_loops"):
+                if k in e and (not isinstance(e[k], (int, float)) or isinstance(e[k], bool) or e[k] < 0):
+                    errs.append(f"{where}: {k} must be a non-negative number")
+            if "rework_risk" in e and (not isinstance(e["rework_risk"], (int, float)) or not 0 <= e["rework_risk"] <= 1):
+                errs.append(f"{where}: rework_risk must be between 0 and 1")
+            if "clarified" in e and not isinstance(e["clarified"], bool):
+                errs.append(f"{where}: clarified must be true or false")
             if "escalation" in e and e["escalation"] not in ESCALATION_SCORE:
-                errs.append(f"{st['id']}/{c['id']}: bad escalation {e['escalation']}")
+                errs.append(f"{where}: bad escalation {e['escalation']}")
             if "authority" in e and e["authority"] not in AUTHORITY_SCORE:
-                errs.append(f"{st['id']}/{c['id']}: bad authority {e['authority']}")
+                errs.append(f"{where}: bad authority {e['authority']}")
             if "criticality_read" in e and e["criticality_read"] not in CRITICALITY_SCORE:
-                errs.append(f"{st['id']}/{c['id']}: bad criticality_read {e['criticality_read']}")
+                errs.append(f"{where}: bad criticality_read {e['criticality_read']}")
+    # every step must be reachable from start
+    if s["start"] in idset and not dupes:
+        steps = {st["id"]: st for st in s["steps"]}
+        seen, todo = set(), [s["start"]]
+        while todo:
+            cur = todo.pop()
+            if cur in seen or cur not in steps:
+                continue
+            seen.add(cur)
+            todo += [c.get("next") for c in steps[cur].get("choices", []) if c.get("next")]
+        unreachable = sorted(idset - seen)
+        if unreachable:
+            errs.append(f"unreachable step(s) {unreachable}")
     return errs
 
 
@@ -180,7 +227,7 @@ class Run:
 
         budget = float(self.scenario.get("time_budget_hours", 0) or 0)
         tier = self.scenario.get("tier", "T2")
-        cap = max(1, TIER_PROFILES[tier]["max_review_loops"])
+        cap = TIER_PROFILES[tier]["max_review_loops"]  # respected as configured: T0 allows none
         time_score = 1.0 if self.hours <= budget or self.hours == 0 else budget / self.hours
         loop_score = 1.0 if self.loops <= cap else max(0.0, 1.0 - (self.loops - cap) / 3.0)
         out["drive"] = (time_score + loop_score) / 2.0
@@ -217,6 +264,10 @@ class Run:
             },
             "overall": overall,
             "overall_level": proficiency(overall),
+            # Scores are only comparable across runs that assessed the same dimensions.
+            "assessed_dimensions": [k for k, v in sc.items() if v is not None],
+            "not_assessed": [k for k, v in sc.items() if v is None],
+            "overall_basis": "unweighted mean of the assessed dimensions only",
             "debrief": self.scenario.get("debrief", ""),
             "trail": self.trail,
             "note": "Evidence to inform an assessor. A person makes the final judgment.",
@@ -225,8 +276,11 @@ class Run:
 
 # ---- progressive authority across runs ------------------------------------
 
-RECORD_KEYS = ("decisions", "reworked", "escalations_needed", "escalated_correctly",
-               "premature_escalations", "missed_escalations")
+# In a simulation nothing is actually reversed later, so rework is the sum of
+# each choice's estimated rework risk. It is stored as `expected_rework` and the
+# track record is marked rework_basis="expected", never presented as observed.
+RECORD_KEYS = ("decisions", "expected_rework", "escalations_needed", "escalated_correctly",
+               "premature_escalations", "missed_escalations", "formal_authority_violations")
 WINDOW_RUNS = 5  # authority is judged on recent runs, so early mistakes are not permanent
 
 
@@ -235,7 +289,7 @@ def run_record(report: Dict[str, Any]) -> Dict[str, float]:
     r = {k: 0.0 for k in RECORD_KEYS}
     effs = [t["effects"] for t in report["trail"]]
     r["decisions"] = len(effs)
-    r["reworked"] = report["proxies"]["expected_rework"]
+    r["expected_rework"] = report["proxies"]["expected_rework"]
     for e in effs:
         esc = e.get("escalation")
         if esc in ("appropriate", "late", "missed"):
@@ -248,6 +302,8 @@ def run_record(report: Dict[str, Any]) -> Dict[str, float]:
             r["premature_escalations"] += 1
         if esc == "missed" or e.get("authority") == "above":
             r["missed_escalations"] += 1
+        if e.get("authority") == "above":
+            r["formal_authority_violations"] += 1
     return r
 
 
@@ -263,9 +319,13 @@ def update_profile(profile: Dict[str, Any], report: Dict[str, Any]) -> Dict[str,
     }
     p["runs"].append({"scenario": report["scenario"], "overall": report["overall"], "record": run_record(report)})
     window = p["runs"][-WINDOW_RUNS:]
-    rec_d = {k: round(sum(run["record"].get(k, 0) for run in window), 3) for k in RECORD_KEYS}
+    def val(run, k):  # profiles saved before 1.0.1 stored expected rework as "reworked"
+        rr = run["record"]
+        return rr.get(k, rr.get("reworked", 0) if k == "expected_rework" else 0)
+    rec_d = {k: round(sum(val(run, k) for run in window), 3) for k in RECORD_KEYS}
     p["record"] = rec_d
-    rec = TrackRecord(actor=p["learner"], **rec_d)
+    fields = {k: v for k, v in rec_d.items() if k != "expected_rework"}
+    rec = TrackRecord(actor=p["learner"], reworked=rec_d["expected_rework"], rework_basis="expected", **fields)
     a = assess(rec, p["level"], SIM_LADDER)
     p["level"] = a.recommended
     p["last_assessment"] = a.to_dict()

@@ -1,10 +1,10 @@
 """Command-line interface: `declat <command>`.
 
-  declat analyze  LOG [--by decision_type|team|tier|tag] [--rights rights.yaml] [--json]
+  declat analyze  LOG [--by decision_type|team|tier|tag] [--rights rights.yaml] [--exclude-estimated] [--json]
   declat classify REQUEST.yaml
   declat route    REQUEST.yaml --level L2 [--policies p.yaml] [--rights r.yaml]
   declat brief    REQUEST.yaml --history LOG [--policies ..] [--rights ..]
-  declat authority LOG [--levels levels.yaml]
+  declat authority LOG
   declat simulate [SCENARIO_ID] [--library scenarios/] [--profile me.json]
   declat scenarios [--library scenarios/] [--validate]
 """
@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict
 
@@ -21,11 +23,12 @@ from .authority import assess, records_from_decisions
 from .context import brief as make_brief
 from .criticality import classify
 from .io import load_config, load_decisions, load_rows
+from .models import parse_ts
 from .policy import PolicySet
 from .proxies import bucket, diagnose, summarize
 from .rights import RightsRegistry
 from .router import route
-from .simulation import DIMENSIONS, Run, load_library, unlocked, update_profile, validate_scenario
+from .simulation import DIMENSIONS, SIM_LADDER, Run, load_library, unlocked, update_profile, validate_scenario
 
 DEFAULT_LIBRARY = Path(__file__).resolve().parent / "scenarios"
 
@@ -46,7 +49,13 @@ def _h(x) -> str:
 
 
 def cmd_analyze(a) -> int:
-    ds = load_decisions(a.log)
+    ds = load_decisions(a.log, exclude_estimated=a.exclude_estimated)
+    if not ds:
+        if a.json:
+            _print({"summary": {"decisions": 0}, "findings": []}, True)
+        else:
+            print(f"No decisions found in {a.log}" + (" after excluding estimated rows." if a.exclude_estimated else "."))
+        return 0
     s = summarize(ds)
     findings = diagnose(s)
     out: Dict[str, Any] = {"summary": s, "findings": findings}
@@ -59,25 +68,35 @@ def cmd_analyze(a) -> int:
         _print(out, True)
         return 0
     L = s["decision_latency_hours"]
-    print(f"Decisions: {s['decisions']} ({s['complete']} complete)   throughput: {s['throughput_per_week']}/week")
-    print(f"Decision latency  median {_h(L['median'])}   p75 {_h(L['p75'])}   p90 {_h(L['p90'])}")
-    print("\nWhere the time goes (median per component):")
+    ip, ex = s["in_progress"], s["excluded_invalid"]
+    print(f"Decisions: {s['decisions']}  complete {s['complete']}  in progress {ip['count']}  excluded {ex['count']}"
+          f"   throughput: {s['throughput_per_week']}/week")
+    print(f"Decision latency ({L['basis']})  median {_h(L['median'])}   p75 {_h(L['p75'])}   p90 {_h(L['p90'])}")
+    if ip["count"]:
+        print(f"In progress (censored, not in latency): {ip['by_stage_reached']}; median elapsed so far {_h(ip['median_elapsed_hours_so_far'])}")
+    for e in ex["examples"][:3]:
+        print(f"Excluded {e['id']}: {'; '.join(e['issues'])}")
+    print(f"\nWhere the time goes ({s['attribution_cohort']} fully observed decisions): share of a typical decision"
+          " (mean per decision), share of all time (time-weighted), median per component:")
     for k, v in s["components_median_hours"].items():
         share = s["components_share"].get(k) or 0
+        tw = s["components_share_time_weighted"].get(k) or 0
         bar = "#" * int(round(share * 40))
-        print(f"  {k.replace('_', ' '):<24} {_h(v):>9}  {bar} {share:.0%}")
+        print(f"  {k.replace('_', ' '):<24} {share:>4.0%} {bar:<40} {tw:>4.0%}   median {_h(v)}")
     aq, rl, ef, rc = s["approval_queue_time"], s["review_loop_count"], s["escalation_frequency"], s["rework_churn"]
     print("\nProxies:")
     print(f"  approval queue time     median {_h(aq['median_queue_hours'])} waiting vs {_h(aq['median_active_review_hours'])} reviewing"
           f" ({(aq['queue_share_of_approval_time'] or 0):.0%} of approval time is queue)")
     print(f"  review loop count       mean {rl['mean']}  max {rl['max']}")
-    print(f"  escalation frequency    {ef['per_decision']} per decision"
+    print(f"  escalation frequency    {ef['per_decision']} per decision ({ef['judged']} judged by a person)"
           + (f"  ({ef['share_inappropriate']:.0%} judged unnecessary)" if ef["share_inappropriate"] is not None else ""))
-    print(f"  rework churn            {rc['rate']:.0%} of decisions, {rc['hours']} h")
+    print(f"  rework churn            {(rc['rate'] or 0):.0%} of decisions, {rc['hours']} h")
     inc = s["incident_decisions"]
     if inc["count"]:
-        print(f"  incident decisions      {inc['count']}  median {_h(inc['median_latency_hours'])}"
-              f" (diagnosis {_h(inc['median_diagnosis_hours'])}, coordination {_h(inc['median_coordination_hours'])})")
+        cs = inc["coordination_share"]
+        print(f"  incident decisions      {inc['count']}  median {_h(inc['median_latency_hours'])};"
+              f" coordination is {cs:.0%} of a typical incident's time" if cs is not None else
+              f"  incident decisions      {inc['count']}  median {_h(inc['median_latency_hours'])}")
     print("\nFindings -> pattern:")
     for f in findings:
         print(f"  [{f['severity']}] {f['signal']}\n         -> {f['pattern']}")
@@ -88,7 +107,7 @@ def cmd_analyze(a) -> int:
             print(f"  {k:<26}{b['decisions']:>4}{_h(b['decision_latency_hours']['median']):>10}"
                   f"{_h(b['decision_latency_hours']['p90']):>10}"
                   f"{(b['approval_queue_time']['queue_share_of_approval_time'] or 0):>8.0%}"
-                  f"{(b['review_loop_count']['mean'] or 0):>7}{b['rework_churn']['rate']:>8.0%}")
+                  f"{(b['review_loop_count']['mean'] or 0):>7}{(b['rework_churn']['rate'] or 0):>8.0%}")
     if a.rights and out["unowned_decision_types"]:
         print("\nDecision types with no explicit owner:", ", ".join(out["unowned_decision_types"]))
     return 0
@@ -143,7 +162,16 @@ def cmd_brief(a) -> int:
 def cmd_authority(a) -> int:
     rows = load_rows(a.log)
     recs = records_from_decisions(rows)
-    current = {r.get("decided_by"): r.get("actor_level") for r in rows if r.get("decided_by")}
+    # Current level = the level on each actor's most recent decision (by its latest
+    # timestamp), not whatever row happens to come last in the file.
+    def when(r):
+        ts = [parse_ts(r.get(k)) for k in ("verified_at", "implemented_at", "approved_at", "event_at")]
+        ts = [t.replace(tzinfo=None) if t and t.tzinfo else t for t in ts if t]
+        return max(ts) if ts else datetime.min
+    current = {}
+    for r in sorted((r for r in rows if r.get("decided_by")), key=when):
+        if r.get("actor_level"):
+            current[r["decided_by"]] = r["actor_level"]
     out = []
     for actor, rec in sorted(recs.items()):
         res = assess(rec, current.get(actor) or "L0")
@@ -155,7 +183,8 @@ def cmd_authority(a) -> int:
     for o in out:
         r, s = o["record"], o["assessment"]
         act = s["action"] + (f" -> {s['recommended']}" if s["action"] != "hold" else "")
-        print(f"{r['actor']:<10}{s['current']:>6}{r['decisions']:>5}{r['rework_rate']:>8.0%}{r['escalation_accuracy']:>9.0%}"
+        acc = "n/a" if r["escalation_accuracy"] is None else f"{r['escalation_accuracy']:.0%}"
+        print(f"{r['actor']:<10}{s['current']:>6}{r['decisions']:>5}{r['rework_rate']:>8.0%}{acc:>9}"
               f"{r['missed_escalations']:>8}  {act}")
         for g in s["gaps_to_next"][:2]:
             print(f"{'':<16}gap: {g}")
@@ -176,7 +205,13 @@ def cmd_simulate(a) -> int:
     lib = load_library(a.library)
     profile = {}
     if a.profile and Path(a.profile).exists():
-        profile = json.loads(Path(a.profile).read_text())
+        try:
+            profile = json.loads(Path(a.profile).read_text())
+            if not isinstance(profile, dict) or profile.get("level", "L0") not in [r["level"] for r in SIM_LADDER]:
+                raise ValueError("not a learner profile")
+        except ValueError as e:
+            print(f"Cannot use profile {a.profile}: {e}. Delete it or choose another file.", file=sys.stderr)
+            return 2
     level = profile.get("level", "L0")
     if not a.scenario:
         print(f"Your authority level: {level}. Scenarios:")
@@ -184,6 +219,9 @@ def cmd_simulate(a) -> int:
             lock = "" if unlocked(s, level) else f"  (locked: needs {s['unlock_level']})"
             print(f"  {sid:<28} {s['title']}{lock}")
         return 0
+    if a.scenario not in lib:
+        print(f"No scenario {a.scenario!r}. Run `declat simulate` to list them.", file=sys.stderr)
+        return 2
     s = lib[a.scenario]
     if not unlocked(s, level) and not a.force:
         print(f"Locked: '{s['title']}' needs authority {s['unlock_level']}; you are {level}. Use --force to practise anyway.")
@@ -216,14 +254,22 @@ def cmd_simulate(a) -> int:
     print(rep["note"])
     if a.profile:
         newp = update_profile(profile or {"learner": a.learner}, rep)
-        Path(a.profile).write_text(json.dumps(newp, indent=2))
+        _write_atomic(a.profile, json.dumps(newp, indent=2))
         la = newp["last_assessment"]
         print(f"\nAuthority: {la['current']} -> {la['recommended']} ({la['action']})")
         for g in la["gaps_to_next"]:
             print(f"  gap: {g}")
     if a.report:
-        Path(a.report).write_text(json.dumps(rep, indent=2))
+        _write_atomic(a.report, json.dumps(rep, indent=2))
     return 0
+
+
+def _write_atomic(path: str, text: str) -> None:
+    """Write via a temporary file and rename, so an interrupted run never leaves a half-written profile."""
+    p = Path(path)
+    tmp = p.with_name(p.name + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, p)
 
 
 def main(argv=None) -> int:
@@ -235,6 +281,8 @@ def main(argv=None) -> int:
     s.add_argument("log")
     s.add_argument("--by", choices=["decision_type", "team", "tier", "tag"])
     s.add_argument("--rights")
+    s.add_argument("--exclude-estimated", action="store_true",
+                   help="drop rows marked estimated: true (reconstructed timestamps)")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_analyze)
 
@@ -276,7 +324,12 @@ def main(argv=None) -> int:
     s.set_defaults(fn=cmd_simulate)
 
     a = p.parse_args(argv)
-    return a.fn(a)
+    try:
+        return a.fn(a)
+    except (ValueError, KeyError, FileNotFoundError) as e:
+        msg = e.args[0] if isinstance(e, KeyError) and e.args else e
+        print(f"declat: error: {msg}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

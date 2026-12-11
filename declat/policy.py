@@ -23,6 +23,12 @@ A policy file (YAML or JSON) looks like:
 
 Effects are combined by severity: deny > require_review > allow.
 If no rule matches, `default_effect` applies (require_review is the safe default).
+
+Every rule must have an explicit `when`. A rule that should match every
+request must say so with `match_all: true` (and no `when`); an empty or missing
+condition is a load-time error, never an implicit catch-all. The whole policy
+document is validated when it is loaded: rule ids, effects, operators, operand
+types and regular expressions.
 """
 from __future__ import annotations
 
@@ -45,8 +51,58 @@ def get_path(obj: Any, path: str) -> Any:
     return cur
 
 
+OPS = {"eq", "ne", "lt", "lte", "gt", "gte", "in", "not_in", "contains", "matches", "all_match", "any_match", "exists"}
+NUMERIC_OPS = {"lt", "lte", "gt", "gte"}
+REGEX_OPS = {"matches", "all_match", "any_match"}
+
+
 def _num(v: Any) -> float:
-    return float(v)
+    if isinstance(v, bool):
+        raise ValueError(f"expected a number, got {v!r}")
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        raise ValueError(f"expected a number, got {v!r}") from None
+
+
+def validate_condition(cond: Any, where: str = "when") -> None:
+    """Raise ValueError if a condition is malformed."""
+    if not isinstance(cond, dict) or not cond:
+        raise ValueError(f"{where}: a condition must be a non-empty mapping")
+    combos = [k for k in ("all", "any", "not") if k in cond]
+    if len(combos) > 1 or (combos and len(cond) != 1):
+        raise ValueError(f"{where}: use exactly one of all / any / not, alone")
+    if combos:
+        k = combos[0]
+        if k == "not":
+            validate_condition(cond["not"], f"{where}.not")
+            return
+        items = cond[k]
+        if not isinstance(items, list) or not items:
+            raise ValueError(f"{where}.{k}: must be a non-empty list")
+        for i, c in enumerate(items):
+            validate_condition(c, f"{where}.{k}[{i}]")
+        return
+    if not isinstance(cond.get("field"), str) or not cond["field"]:
+        raise ValueError(f"{where}: a leaf condition needs a 'field'")
+    op = cond.get("op", "eq")
+    if op not in OPS:
+        raise ValueError(f"{where}: unknown operator {op!r}; use one of {sorted(OPS)}")
+    unknown = set(cond) - {"field", "op", "value"}
+    if unknown:
+        raise ValueError(f"{where}: unexpected key(s) {sorted(unknown)}")
+    val = cond.get("value")
+    if op != "exists" and "value" not in cond:
+        raise ValueError(f"{where}: operator {op!r} needs a 'value'")
+    if op in NUMERIC_OPS:
+        _num(val)
+    if op in {"in", "not_in"} and not isinstance(val, list):
+        raise ValueError(f"{where}: operator {op!r} needs a list value")
+    if op in REGEX_OPS:
+        try:
+            re.compile(str(val))
+        except re.error as e:
+            raise ValueError(f"{where}: invalid regular expression {val!r}: {e}") from None
 
 
 def _leaf(cond: Dict[str, Any], facts: Dict[str, Any]) -> bool:
@@ -90,7 +146,7 @@ def _leaf(cond: Dict[str, Any], facts: Dict[str, Any]) -> bool:
 
 def evaluate_condition(cond: Optional[Dict[str, Any]], facts: Dict[str, Any]) -> bool:
     if not cond:
-        return True
+        raise ValueError("empty condition: declare match_all: true for an unconditional rule")
     if "all" in cond:
         return all(evaluate_condition(c, facts) for c in cond["all"])
     if "any" in cond:
@@ -130,13 +186,52 @@ class PolicySet:
         self.default_effect = spec.get("default_effect", "require_review")
         if self.default_effect not in EFFECT_RANK:
             raise ValueError(f"bad default_effect {self.default_effect!r}")
-        self.rules: List[Dict[str, Any]] = list(spec.get("rules", []))
-        for r in self.rules:
+        rules = spec.get("rules", [])
+        if not isinstance(rules, list):
+            raise ValueError("'rules' must be a list")
+        unknown_top = set(spec) - {"default_effect", "rules", "version", "description"}
+        if unknown_top:
+            raise ValueError(f"unexpected top-level key(s) {sorted(unknown_top)}")
+        self.version = spec.get("version")
+        self.rules: List[Dict[str, Any]] = list(rules)
+        seen = set()
+        for i, r in enumerate(self.rules):
+            rid = r.get("id") if isinstance(r, dict) else None
+            label = f"rule {rid!r}" if rid else f"rule #{i + 1}"
+            if not isinstance(r, dict) or not isinstance(rid, str) or not rid:
+                raise ValueError(f"{label}: every rule needs a string 'id'")
+            if rid in seen:
+                raise ValueError(f"{label}: duplicate id")
+            seen.add(rid)
             if r.get("effect") not in EFFECT_RANK:
-                raise ValueError(f"rule {r.get('id')!r} has invalid effect {r.get('effect')!r}")
+                raise ValueError(f"{label}: invalid effect {r.get('effect')!r}")
+            extra = set(r) - {"id", "description", "when", "match_all", "effect", "reviewers", "context"}
+            if extra:
+                raise ValueError(f"{label}: unexpected key(s) {sorted(extra)}")
+            if r.get("match_all") is True:
+                if "when" in r:
+                    raise ValueError(f"{label}: use either match_all: true or when, not both")
+            else:
+                if "match_all" in r:
+                    raise ValueError(f"{label}: match_all must be true if present")
+                if not r.get("when"):
+                    raise ValueError(f"{label}: must define a 'when' condition (or match_all: true)")
+                validate_condition(r["when"], f"{label}.when")
+            if not isinstance(r.get("reviewers", []), list) or not all(isinstance(x, str) for x in r.get("reviewers", [])):
+                raise ValueError(f"{label}: reviewers must be a list of strings")
+            if "context" in r and not isinstance(r["context"], str):
+                raise ValueError(f"{label}: context must be a string")
+
+    def _matches(self, r: Dict[str, Any], facts: Dict[str, Any]) -> bool:
+        if r.get("match_all") is True:
+            return True
+        try:
+            return evaluate_condition(r["when"], facts)
+        except ValueError as e:
+            raise ValueError(f"rule {r['id']!r}: {e}") from None
 
     def evaluate(self, facts: Dict[str, Any]) -> PolicyResult:
-        hits = [r for r in self.rules if evaluate_condition(r.get("when"), facts)]
+        hits = [r for r in self.rules if self._matches(r, facts)]
         if not hits:
             return PolicyResult(
                 effect=self.default_effect,
@@ -152,6 +247,6 @@ class PolicySet:
                 for rv in r.get("reviewers", []):
                     if rv not in res.reviewers:
                         res.reviewers.append(rv)
-                if r.get("context"):
+                if r.get("context") and r["context"] not in res.context:
                     res.context.append(r["context"])
         return res

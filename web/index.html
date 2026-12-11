@@ -236,14 +236,15 @@ function show() {
 addEventListener("hashchange", show);
 
 /* ---------- simulate ---------- */
-let profile = store.get("declat-profile", { learner: "", level: "L0", runs: [] });
+// Browser storage can hold anything: a malformed profile starts over at L0.
+let profile = D.normalizeProfile(store.get("declat-profile", null));
 let run = null, picked = null;
 const levelColor = ["var(--mute)", "var(--t0)", "var(--t1)", "var(--t2)", "var(--t3)"];
 function renderLadder() {
   $("ladder").innerHTML = D.SIM_LADDER.map((r) => `<div class="${r.level === profile.level ? "on" : ""}" title="${esc(r.desc)}">${r.level}<small>${esc(r.name)}</small></div>`).join("");
   const rung = D.SIM_LADDER.find((r) => r.level === profile.level);
   const a = profile.last_assessment;
-  $("ladderNote").innerHTML = `${esc(rung.desc)} Scenarios above your level are locked until you demonstrate judgment.` +
+  $("ladderNote").innerHTML = `${esc(rung.desc)} Scenarios above your level are locked until you demonstrate judgment. This simulation level is practice feedback, not workplace authority.` +
     (a && a.gaps_to_next.length ? `<br>Next step: ${esc(a.gaps_to_next[0])}.` : "");
   $("learner").value = profile.learner || "";
 }
@@ -267,7 +268,7 @@ function clockHTML() {
   return `<div class="clock" aria-label="Decision clock: ${hrs(run.hours)} used of ${hrs(budget)}">
     <div class="track">${segs}<div class="budget" style="left:${(budget / total) * 100}%"></div></div>
     <div class="clockrow"><span><b class="fig-n" style="font-size:24px;color:var(--ink)">${hrs(run.hours)}</b> on the decision clock</span>
-    <span>budget ${hrs(budget)} · loops ${run.loops} of ${Math.max(1, D.TIER_PROFILES[s.tier].loops)}</span></div>
+    <span>budget ${hrs(budget)} · loops ${run.loops} of ${D.TIER_PROFILES[s.tier].loops}</span></div>
     <div class="legend small mute" style="margin-top:6px"><span style="--c:var(--t1)">sound</span><span style="--c:var(--t2)">slow or over-cautious</span><span style="--c:var(--t3)">risky or above authority</span></div></div>`;
 }
 function start(id) {
@@ -312,9 +313,10 @@ function renderReport() {
       <div><b>${pc(rep.proxies.expected_rework / Math.max(1, rep.trail.length))}</b><span>expected rework</span></div></div>
     <div class="fb" style="border-color:var(--t2)">${esc(rep.debrief)}</div>
     <h3 style="margin:18px 0 4px">Judgment profile</h3>${dimRows}
-    <p class="small mute">* Reasoning is scored by a keyword heuristic and needs human review. ${esc(rep.note)}</p>
-    <h3 style="margin:18px 0 4px">Authority: ${esc(before)} → ${esc(profile.level)} <span class="mute small">(${esc(a.action)})</span></h3>
-    <p class="small">${esc((a.reasons[0] || "") + (a.gaps_to_next.length ? "Gaps: " + a.gaps_to_next.join("; ") : ""))}</p>
+    <p class="small mute">* Reasoning is scored by a keyword heuristic and needs human review. Overall is the mean of the ${rep.assessed_dimensions.length} dimensions this scenario assesses${rep.not_assessed.length ? ` (not assessed here: ${esc(rep.not_assessed.join(", "))})` : ""}, so compare overall scores only between runs of the same scenario. ${esc(rep.note)}</p>
+    <h3 style="margin:18px 0 4px">Simulation level: ${esc(before)} → ${esc(profile.level)} <span class="mute small">(${esc(a.action)})</span></h3>
+    <p class="small">${esc([...a.reasons, ...(a.gaps_to_next.length ? ["Gaps: " + a.gaps_to_next.join("; ")] : [])].join(" "))}</p>
+    <p class="small mute">Rework here is expected risk from your choices, not observed rework. Practice levels never grant real decision authority.</p>
     <h3 style="margin:18px 0 4px">Reasoning trail</h3>
     ${rep.trail.map((t) => `<div class="find"><b>${esc(t.label)}</b>${t.rationale ? `<br><span class="mute">Why: ${esc(t.rationale)}</span>` : ""}<br><span class="small">${esc(t.feedback)}</span></div>`).join("")}
     <div class="actions"><button class="primary" id="again">Try again</button>${next ? `<button id="next" data-id="${esc(next.id)}">Next: ${esc(next.title)}</button>` : ""}<button id="copyRep">Copy evidence report (JSON)</button></div>
@@ -356,8 +358,13 @@ function routeNow() {
   const a = { reversibility: $("f-rev").value, blast_radius: $("f-blast").value, data_sensitivity: $("f-data").value, financial_exposure: $("f-fin").value,
     customer_facing: $("f-cust").checked, regulatory: $("f-reg").checked, safety_critical: $("f-safe").checked, change_freeze: $("f-freeze").checked };
   if ($("f-untested").checked) a.tested_rollback = false;
-  const c = D.classify(a), lvl = $("f-level").value, may = D.canDecide(lvl, c.tier);
-  const route = may ? (c.tier === "T2" ? "Consult the affected party, time-boxed, then decide" : c.tier === "T0" ? "Ship on passing policy checks; no approval needed" : "Decide now and record a one-line rationale")
+  const lvl = $("f-level").value;
+  let c, rt;
+  try { c = D.classify(a); rt = D.route({ attributes: a }, lvl); }
+  catch (err) { $("routeOut").innerHTML = `<p>Cannot classify this decision: ${esc(err.message)}</p>`; return; }
+  const may = rt.route_allows_actor_to_decide;
+  const route = c.manual_review ? "Some risk attributes are missing, so the worst case is assumed: the owner must confirm the tier"
+    : may ? (c.tier === "T2" ? "Consult the affected party, time-boxed, then decide" : c.tier === "T0" ? "Ship on passing policy checks; no approval needed" : "Decide now and record a one-line rationale")
     : c.tier === "T3" ? "Escalate to the named accountable approver with a brief and a decide-by date" : "Send to the accountable owner with a brief";
   $("routeOut").innerHTML = `
     <div class="tierscale">${D.TIERS.map((t) => `<div class="${t === c.tier ? "on" : ""}" style="background:${TC[t]}">${t}<small>${esc(D.TIER_PROFILES[t].name)}</small></div>`).join("")}</div>
@@ -367,7 +374,7 @@ function routeNow() {
     <div class="fb" style="border-color:${may ? "var(--t1)" : "var(--t2)"}"><b>${esc(lvl)} ${may ? "may decide this alone." : "may not decide this alone."}</b><br>${esc(route)}.</div>
     <p class="small"><b>Who decides at this tier:</b> ${esc(c.profile.who)}</p>
     <h3 style="margin:14px 0 4px">Why this tier</h3><ul class="small">${c.rationale.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
-    <p class="small mute">The command-line tool adds your own policy-as-code rules and decision-rights registry: <code>declat route request.yaml --policies policies.yaml --rights rights.yaml</code></p>`;
+    <p class="small mute"><b>Simplified recommendation.</b> This page uses only the criticality tier and the authority ladder. It does not load policy-as-code rules or a decision-rights registry, and nothing is enforced. The command-line tool applies both, with deny &gt; rights escalation &gt; auto-approval &gt; the actor's authority: <code>declat route request.yaml --policies policies.yaml --rights rights.yaml</code></p>`;
 }
 document.querySelectorAll("#v-route select, #v-route input").forEach((el) => el.addEventListener("change", routeNow));
 
@@ -375,32 +382,45 @@ document.querySelectorAll("#v-route select, #v-route input").forEach((el) => el.
 const PC = { recognition_lag: "var(--t0)", analysis_time: "var(--t1)", coordination_approval: "var(--t2)", implementation_delay: "var(--t3)", verification_delay: "var(--mute)" };
 let rows = [], by = "decision_type";
 function analyse(list, source) {
-  rows = list; const s = D.summarize(rows), f = D.diagnose(s);
+  let s, f, b;
+  try { rows = D.loadDecisions(list); s = D.summarize(rows); f = D.diagnose(s); b = D.bucket(rows, by); }
+  catch (err) { $("measureOut").innerHTML = `<p>That log has a problem: ${esc(err.message)}</p>`; return; }
   if (!s.decisions) { $("measureOut").innerHTML = `<p>No decisions found in that file.</p>`; return; }
   $("mSource").textContent = source;
-  $("mTitle").textContent = s.dominant ? `${pc(s.share[s.dominant])} of decision time is ${s.dominant.replace(/_/g, " ")}` : "Where decision time goes";
-  const b = D.bucket(rows, by);
+  const L = s.decision_latency_hours, Q = s.approval_queue_time, RL = s.review_loop_count, E = s.escalation_frequency, I = s.incident_decisions;
+  const share = s.components_share, dom = s.dominant_component;
+  $("mTitle").textContent = dom ? `${pc(share[dom])} of decision time is ${dom.replace(/_/g, " ")}` : "Where decision time goes";
+  const pop = [`${s.complete} complete (verified)`, s.in_progress.count ? `${s.in_progress.count} still in progress, not counted in latency` : "",
+    s.excluded_invalid.count ? `${s.excluded_invalid.count} excluded for bad timestamps` : ""].filter(Boolean).join(" · ");
   $("measureOut").innerHTML = `
-    <div class="nums"><div><b>${hrs(s.latency.median)}</b><span>median decision latency (${s.decisions} decisions)</span></div><div><b>${hrs(s.latency.p90)}</b><span>p90 latency</span></div>
-      <div><b>${pc(s.queue.share)}</b><span>of approval time is queue</span></div><div><b>${s.loops.mean == null ? "n/a" : s.loops.mean.toFixed(2)}</b><span>mean review loops</span></div>
-      <div><b>${s.escalation.perDecision.toFixed(2)}</b><span>escalations per decision</span></div><div><b>${pc(s.rework.rate)}</b><span>rework churn</span></div></div>
-    <h3>Median path by component</h3>
-    <div class="stackbar">${D.PHASES.map((p) => `<i style="width:${(s.share[p] || 0) * 100}%;background:${PC[p]}" title="${p}"></i>`).join("")}</div>
-    <div class="legend">${D.PHASES.map((p) => `<span style="--c:${PC[p]}">${p.replace(/_/g, " ")} ${hrs(s.components[p])}</span>`).join("")}</div>
-    ${s.incidents.count ? `<p class="small" style="margin-top:12px">Incident decisions: ${s.incidents.count}, median ${hrs(s.incidents.median)}, of which diagnosis ${hrs(s.incidents.diagnosis)} and coordination ${hrs(s.incidents.coordination)}.</p>` : ""}
+    <p class="small">${esc(s.decisions)} decisions: ${esc(pop)}.</p>
+    <div class="nums"><div><b>${hrs(L.median)}</b><span>median decision latency (${s.complete} complete)</span></div><div><b>${hrs(L.p90)}</b><span>p90 latency</span></div>
+      <div><b>${pc(Q.queue_share_of_approval_time)}</b><span>of approval time is queue</span></div><div><b>${RL.mean == null ? "n/a" : RL.mean.toFixed(2)}</b><span>mean review loops</span></div>
+      <div><b>${E.per_decision == null ? "n/a" : E.per_decision.toFixed(2)}</b><span>escalations per decision</span></div><div><b>${pc(s.rework_churn.rate)}</b><span>rework churn</span></div></div>
+    <h3>Share of a typical decision's time by component</h3>
+    ${s.attribution_cohort ? `<div class="stackbar">${D.PHASES.map((p) => `<i style="width:${(share[p] || 0) * 100}%;background:${PC[p]}" title="${p}"></i>`).join("")}</div>
+    <div class="legend">${D.PHASES.map((p) => `<span style="--c:${PC[p]}">${p.replace(/_/g, " ")} ${pc(share[p])} · median ${hrs(s.components_median_hours[p])}</span>`).join("")}</div>
+    <p class="small mute">Shares are the average of each decision's own split, over the ${s.attribution_cohort} complete decisions with all five timestamps. Weighted by time instead, ${esc(dom.replace(/_/g, " "))} is ${pc(s.components_share_time_weighted[dom])}. Medians are per component and do not add up to the median latency.</p>`
+      : `<p class="small">No complete decision has all five timestamps, so time cannot be attributed to components.</p>`}
+    ${Q.decisions_with_unknown_timing ? `<p class="small mute">${Q.decisions_with_unknown_timing} decision(s) with approvals lack a review start time, so their queue and review split is unknown and left out.</p>` : ""}
+    ${I.count ? `<p class="small" style="margin-top:12px">Incident decisions: ${I.count} (${I.complete} complete), median ${hrs(I.median_latency_hours)}; ${I.coordination_share == null ? "" : pc(I.coordination_share) + " of incident decision time is coordination."}</p>` : ""}
     <h3 style="margin:22px 0 4px">Findings and the pattern that addresses each</h3>
     ${f.map((x) => `<div class="find"><span class="sev" style="background:${x.severity === "high" ? "var(--t3)" : "var(--t2)"}">${x.severity}</span><b>${esc(x.signal)}</b><br><span class="mute">→ ${esc(x.pattern)}</span></div>`).join("") || "<p>No findings above the default thresholds.</p>"}
+    ${s.excluded_invalid.count ? `<p class="small mute">Excluded: ${s.excluded_invalid.examples.map((x) => esc(x.id + ": " + x.issues.join("; "))).join(" · ")}</p>` : ""}
     <div class="top" style="margin:22px 0 6px;align-items:center"><h3>By bucket</h3>
-      <select id="by" style="width:auto"><option value="decision_type">Decision type</option><option value="team">Team</option><option value="tier">Tier</option></select></div>
-    <div class="scroll"><table><thead><tr><th>Bucket</th><th>n</th><th>Median</th><th>p90</th><th>Queue %</th><th>Loops</th><th>Rework</th></tr></thead>
-    <tbody>${b.map(({ key, s: x }) => `<tr><td>${esc(key)}</td><td>${x.decisions}</td><td>${hrs(x.latency.median)}</td><td>${hrs(x.latency.p90)}</td><td>${pc(x.queue.share)}</td><td>${x.loops.mean == null ? "n/a" : x.loops.mean.toFixed(2)}</td><td>${pc(x.rework.rate)}</td></tr>`).join("")}</tbody></table></div>`;
+      <select id="by" style="width:auto"><option value="decision_type">Decision type</option><option value="team">Team</option><option value="tier">Tier</option><option value="tag">Tag</option></select></div>
+    <div class="scroll"><table><thead><tr><th>Bucket</th><th>n</th><th>Complete</th><th>Median</th><th>p90</th><th>Queue %</th><th>Loops</th><th>Rework</th></tr></thead>
+    <tbody>${b.map(({ key, s: x }) => `<tr><td>${esc(key)}</td><td>${x.decisions}</td><td>${x.complete}</td><td>${hrs(x.decision_latency_hours.median)}</td><td>${hrs(x.decision_latency_hours.p90)}</td><td>${pc(x.approval_queue_time.queue_share_of_approval_time)}</td><td>${x.review_loop_count.mean == null ? "n/a" : x.review_loop_count.mean.toFixed(2)}</td><td>${pc(x.rework_churn.rate)}</td></tr>`).join("")}</tbody></table></div>`;
   $("by").value = by; $("by").onchange = (e) => { by = e.target.value; analyse(rows, source); };
 }
 function parse(text, name) {
   try {
     if (/\.csv$/i.test(name)) return D.parseCSV(text);
     if (/\.jsonl$/i.test(name)) return text.split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l));
-    const j = JSON.parse(text); return Array.isArray(j) ? j : j.decisions || [];
+    const j = JSON.parse(text);
+    if (Array.isArray(j)) return j;
+    if (j && Array.isArray(j.decisions)) return j.decisions;
+    throw new Error("expected a list of decisions or an object with a 'decisions' list");
   } catch (err) { $("measureOut").innerHTML = `<p>Could not read that file: ${esc(err.message)}</p>`; return null; }
 }
 $("loadSample").onclick = async () => {

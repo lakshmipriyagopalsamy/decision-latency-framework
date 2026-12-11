@@ -12,7 +12,7 @@ expected to calibrate it.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 # Reversibility: how cheaply and quickly can the decision be undone?
 REVERSIBILITY = {
@@ -79,6 +79,8 @@ class Classification:
     reversibility_score: int
     consequence_score: int
     rationale: List[str] = field(default_factory=list)
+    manual_review: bool = False
+    missing: List[str] = field(default_factory=list)
 
     @property
     def profile(self) -> Dict[str, Any]:
@@ -96,6 +98,8 @@ class Classification:
             "consequence_score": self.consequence_score,
             "rationale": self.rationale,
             "guidance": self.profile["guidance"],
+            "manual_review": self.manual_review,
+            "missing_attributes": self.missing,
         }
 
 
@@ -107,57 +111,112 @@ def _floor(tier: str, minimum: str) -> str:
     return tier if TIERS.index(tier) >= TIERS.index(minimum) else minimum
 
 
+# Required to classify without a person checking. If one is missing, the
+# classifier assumes its worst value and flags the result for manual review:
+# it never assumes low risk because information is absent.
+REQUIRED = ("reversibility", "blast_radius", "data_sensitivity")
+WORST = {"reversibility": "irreversible", "blast_radius": "customers", "data_sensitivity": "regulated"}
+SCALES = {
+    "reversibility": REVERSIBILITY,
+    "blast_radius": BLAST_RADIUS,
+    "data_sensitivity": DATA_SENSITIVITY,
+    "financial_exposure": FINANCIAL_EXPOSURE,
+}
+FLAGS = ("customer_facing", "regulatory", "safety_critical", "change_freeze", "tested_rollback")
+_TRUE = {"true", "yes", "y", "1"}
+_FALSE = {"false", "no", "n", "0"}
+
+
+def _flag(attrs: Dict[str, Any], name: str) -> Optional[bool]:
+    """Strict boolean: True/False/None. Ambiguous values are rejected, not guessed."""
+    v = attrs.get(name)
+    if v is None or v == "":
+        return None
+    if isinstance(v, bool):
+        return v
+    if isinstance(v, (int, float)) and v in (0, 1):
+        return bool(v)
+    t = str(v).strip().lower()
+    if t in _TRUE:
+        return True
+    if t in _FALSE:
+        return False
+    raise ValueError(f"{name} must be true or false, got {v!r}")
+
+
 def classify(attrs: Dict[str, Any], matrix=None) -> Classification:
     """Classify a decision.
 
-    attrs keys (all optional):
-      reversibility: instant|easy|costly|irreversible   (default easy)
-      blast_radius: self|team|service|multi_service|organization|customers
-      data_sensitivity: none|internal|confidential|regulated
-      financial_exposure: none|low|medium|high
-      customer_facing: bool
-      regulatory: bool        - subject to an external regulator / audit
-      safety_critical: bool   - could harm people (e.g. clinical systems)
-      change_freeze: bool     - inside a freeze / peak-risk window
-      tested_rollback: bool   - rollback has actually been rehearsed
-    """
-    matrix = matrix or DEFAULT_MATRIX
-    why: List[str] = []
+    attrs keys:
+      reversibility: instant|easy|costly|irreversible            (required)
+      blast_radius: self|team|service|multi_service|organization|customers  (required)
+      data_sensitivity: none|internal|confidential|regulated     (required)
+      financial_exposure: none|low|medium|high                   (optional, default none)
+      customer_facing, regulatory, safety_critical, change_freeze: bool (optional)
+      tested_rollback: bool   - false means the rollback has never been rehearsed
 
-    rev_key = str(attrs.get("reversibility", "easy"))
-    if rev_key not in REVERSIBILITY:
-        raise ValueError(f"unknown reversibility {rev_key!r}; use one of {list(REVERSIBILITY)}")
+    Unknown values raise ValueError (fail closed). A missing required attribute
+    is assumed to take its worst value, and the result has manual_review=True.
+    """
+    matrix = DEFAULT_MATRIX if matrix is None else matrix
+    if not isinstance(attrs, dict):
+        raise ValueError("attributes must be a mapping")
+    if (not isinstance(matrix, (list, tuple)) or len(matrix) != 4
+            or any(not isinstance(row, (list, tuple)) or len(row) != 4 for row in matrix)
+            or any(t not in TIERS for row in matrix for t in row)):
+        raise ValueError("matrix must be a 4x4 matrix containing only T0, T1, T2, T3")
+    why: List[str] = []
+    missing: List[str] = []
+    vals: Dict[str, str] = {}
+    for name, scale in SCALES.items():
+        raw = attrs.get(name)
+        if raw is None or raw == "":
+            if name in REQUIRED:
+                missing.append(name)
+                vals[name] = WORST[name]
+                why.append(f"{name} not provided: assumed worst case '{WORST[name]}'; confirm manually")
+            else:
+                vals[name] = "none"
+            continue
+        key = str(raw).strip()
+        if key not in scale:
+            raise ValueError(f"unknown {name} {raw!r}; use one of {list(scale)}")
+        vals[name] = key
+    flags = {f: _flag(attrs, f) for f in FLAGS}
+
+    rev_key = vals["reversibility"]
     r = REVERSIBILITY[rev_key]
-    if attrs.get("tested_rollback") is False and r < 2 and rev_key != "instant":
+    if flags["tested_rollback"] is False and r < 2 and rev_key != "instant":
         r += 1
         why.append("Rollback never rehearsed: treated as one step less reversible")
     why.append(f"Reversibility '{rev_key}' -> {r}")
 
     factors = {
-        "blast_radius": BLAST_RADIUS.get(str(attrs.get("blast_radius", "team")), 1),
-        "data_sensitivity": DATA_SENSITIVITY.get(str(attrs.get("data_sensitivity", "none")), 0),
-        "financial_exposure": FINANCIAL_EXPOSURE.get(str(attrs.get("financial_exposure", "none")), 0),
+        "blast_radius": BLAST_RADIUS[vals["blast_radius"]],
+        "data_sensitivity": DATA_SENSITIVITY[vals["data_sensitivity"]],
+        "financial_exposure": FINANCIAL_EXPOSURE[vals["financial_exposure"]],
     }
     c = max(factors.values())
     top = max(factors, key=factors.get)
     why.append(f"Consequence driven by {top} -> {c}")
-    if attrs.get("customer_facing") and c < 3:
+    if flags["customer_facing"] and c < 3:
         c += 1
         why.append("Customer-facing: consequence +1")
     c = min(c, 3)
 
     tier = matrix[min(r, 3)][c]
 
-    if attrs.get("regulatory"):
+    if flags["regulatory"]:
         tier = _floor(tier, "T2")
         why.append("Regulatory scope: minimum T2")
-    if attrs.get("safety_critical"):
+    if flags["safety_critical"]:
         tier = _floor(tier, "T2" if r <= 1 else "T3")
         why.append("Safety-critical: minimum T2 (T3 if not easily reversible)")
-    if attrs.get("change_freeze"):
+    if flags["change_freeze"]:
         before = tier
         tier = _bump(tier)
         if tier != before:
             why.append("Inside a change freeze: one tier stricter")
 
-    return Classification(tier=tier, reversibility_score=r, consequence_score=c, rationale=why)
+    return Classification(tier=tier, reversibility_score=r, consequence_score=c, rationale=why,
+                          manual_review=bool(missing), missing=missing)

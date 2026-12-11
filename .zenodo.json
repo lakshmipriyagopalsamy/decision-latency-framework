@@ -30,5 +30,5 @@
       "resource_type": "publication-article"
     }
   ],
-  "notes": "Code is MIT licensed. PLAYBOOK.md, docs/ and declat/scenarios/ are licensed CC BY 4.0. Developed independently by the author in a personal capacity; scenario organizations are fictional."
+  "notes": "Code and examples/ are MIT licensed. PLAYBOOK.md, docs/ and declat/scenarios/ are licensed CC BY 4.0. Developed independently by the author in a personal capacity; scenario organizations are fictional."
 }

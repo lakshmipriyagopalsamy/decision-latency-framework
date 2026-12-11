@@ -32,6 +32,28 @@ def _doc(d: Decision) -> str:
     return " ".join([d.title, d.summary, d.decision_type, d.team, " ".join(d.tags)])
 
 
+def outcome(d: Decision) -> str:
+    """Neutral outcome label. Not being marked reworked does not mean a decision
+    held: it may be pending or simply unrecorded."""
+    if d.reworked:
+        return "reworked"
+    if d.verified_at is not None:
+        return "verified, not reworked"
+    if d.extra.get("abandoned") in (True, "true", "True", "yes"):
+        return "abandoned"
+    if d.implemented_at is not None or d.approved_at is not None:
+        return "pending verification"
+    return "outcome unknown"
+
+
+def _as_list(v: Any) -> List[str]:
+    if v is None:
+        return []
+    if isinstance(v, str):
+        return [t.strip() for t in v.replace(";", ",").split(",") if t.strip()]
+    return [str(t) for t in v]
+
+
 def related(query: str, history: List[Decision], k: int = 5) -> List[Dict[str, Any]]:
     docs = [Counter(_tokens(_doc(d))) for d in history]
     q = Counter(_tokens(query))
@@ -61,7 +83,7 @@ def related(query: str, history: List[Decision], k: int = 5) -> List[Dict[str, A
             "title": d.title,
             "similarity": round(s, 3),
             "tier": d.tier,
-            "outcome": "reworked" if d.reworked else "held",
+            "outcome": outcome(d),
             "latency_hours": None if d.total_latency is None else round(d.total_latency, 1),
             "summary": d.summary,
         }
@@ -78,7 +100,7 @@ def brief(
     """Render a one-page Markdown decision brief."""
     title = request.get("title", "Untitled decision")
     query = " ".join(str(request.get(k, "")) for k in ("title", "summary", "decision_type")) + " " + " ".join(
-        request.get("tags", [])
+        _as_list(request.get("tags"))
     )
     rel = related(query, history)
 
@@ -104,7 +126,7 @@ def brief(
         lines.append("")
     if request.get("options"):
         lines.append("## Options")
-        for o in request["options"]:
+        for o in _as_list(request["options"]) if isinstance(request["options"], str) else request["options"]:
             lines.append(f"- {o}")
         lines.append("")
     lines.append("## Related prior decisions")
@@ -127,5 +149,7 @@ def brief(
     ]
     text = "\n".join(lines)
     if summarizer:
-        text = text + "\n\n## Summary\n" + summarizer(text)
+        # The summarizer's output is untrusted text: it is appended verbatim under
+        # its own heading and must be reviewed like any machine-generated content.
+        text = text + "\n\n## Summary (machine-generated, unreviewed)\n" + summarizer(text)
     return text

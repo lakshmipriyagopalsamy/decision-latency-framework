@@ -47,21 +47,56 @@ class DecisionRight:
         return d
 
 
+def _strs(v: Any, where: str) -> List[str]:
+    if v is None:
+        return []
+    if not isinstance(v, list) or not all(isinstance(x, str) and x for x in v):
+        raise ValueError(f"{where} must be a list of names")
+    return list(v)
+
+
 class RightsRegistry:
+    """Decision-rights registry, validated when loaded.
+
+    escalation_sla_hours is informational metadata: the toolkit reports it in
+    routes and briefs but does not enforce escalation deadlines.
+    """
+
     def __init__(self, spec: Dict[str, Any]):
         self.rights: Dict[str, DecisionRight] = {}
-        for name, d in (spec.get("decision_types") or {}).items():
+        types = spec.get("decision_types") or {}
+        if not isinstance(types, dict):
+            raise ValueError("decision_types must be a mapping")
+        for name, d in types.items():
+            where = f"decision type {name!r}"
+            if not isinstance(d, dict):
+                raise ValueError(f"{where}: must be a mapping")
+            if not isinstance(d.get("owner"), str) or not d["owner"]:
+                raise ValueError(f"{where}: needs an 'owner'")
+            esc_tier = d.get("escalate_at_tier", "T3")
+            if esc_tier not in TIERS:
+                raise ValueError(f"{where}: escalate_at_tier {esc_tier!r} must be one of {list(TIERS)}")
+            if d.get("escalate_at_tier") and not d.get("escalate_to"):
+                raise ValueError(f"{where}: escalate_at_tier is set but escalate_to is missing")
+            sla = float(d.get("escalation_sla_hours", 48))
+            if sla <= 0:
+                raise ValueError(f"{where}: escalation_sla_hours must be positive")
+            extra = set(d) - {"owner", "description", "consult", "inform", "escalate_to", "escalate_at_tier", "escalation_sla_hours"}
+            if extra:
+                raise ValueError(f"{where}: unexpected key(s) {sorted(extra)}")
             self.rights[name] = DecisionRight(
                 decision_type=name,
                 owner=d["owner"],
                 description=d.get("description", ""),
-                consult=list(d.get("consult", [])),
-                inform=list(d.get("inform", [])),
+                consult=_strs(d.get("consult"), f"{where}: consult"),
+                inform=_strs(d.get("inform"), f"{where}: inform"),
                 escalate_to=d.get("escalate_to"),
-                escalate_at_tier=d.get("escalate_at_tier", "T3"),
-                escalation_sla_hours=float(d.get("escalation_sla_hours", 48)),
+                escalate_at_tier=esc_tier,
+                escalation_sla_hours=sla,
             )
         self.fallback = spec.get("fallback", "general")
+        if "fallback" in spec and self.fallback not in self.rights:
+            raise ValueError(f"fallback {self.fallback!r} is not a defined decision type")
 
     def lookup(self, decision_type: str) -> DecisionRight:
         if decision_type in self.rights:

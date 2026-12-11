@@ -14,9 +14,19 @@ event_at → recognized_at → analysis_done_at → approved_at → implemented_
        lag          time         approval
 ```
 
-- Coordination overhead and approval queues are measured together between `analysis_done_at` and `approved_at`. They are then separated using the **approval steps**: `queue_hours` (submitted → started) and `active_hours` (started → completed). This follows the paper's instruction to "differentiate active reviewing periods and queue waiting time".
-- `total_latency` runs from the event to verification, falling back to the last stage reached.
-- Throughput is reported separately (`throughput_per_week`).
+- Coordination overhead and approval queues are measured together between `analysis_done_at` and `approved_at`. They are then separated using the **approval steps**: `queue_hours` (submitted → started) and `active_hours` (started → completed). This follows the paper's instruction to "differentiate active reviewing periods and queue waiting time". A step without `started_at` has *unknown* queue and review time: review is never assumed to start at submission. The queue share uses only decisions whose approval steps are all fully timed, so queue and review time come from the same decisions.
+- Throughput is reported separately (`throughput_per_week`): verified decisions per week.
+
+**Measurement rules (v1.0.1).**
+
+| Rule | Behaviour |
+|---|---|
+| Completion | A decision is *complete* when it has `event_at` and `verified_at`. `total_latency` is defined only for complete decisions. |
+| Censoring | Decisions not yet verified are *in progress*. They are counted, with the stage reached and `elapsed_to_date` (a lower bound), but never enter latency percentiles, SLA rates or attribution. An in-progress decision already past its tier target counts as a known SLA breach. |
+| Chronology | Stages must not run backwards, and approval steps must run submitted → started → completed. Violations are never clamped to zero. |
+| Timezones | A decision whose timestamps mix offset-bearing (`Z`, `+05:30`) and naive values is flagged. Naive values are not silently assumed to be UTC, because a naive local time read as UTC shifts the measurement by hours. |
+| Invalid records | Decisions failing chronology or timezone checks are *excluded* and listed (`excluded_invalid`), with a finding, rather than failing the whole log. Malformed fields (unknown tier, ambiguous boolean, negative rework hours, unknown approval outcome, duplicate id) stop the load with the file, record and field named. |
+| Attribution | One cohort: complete decisions with all five components and non-zero latency. `components_share` is the **mean of each decision's own component-to-total proportions** (the typical decision's journey); `components_share_time_weighted` is summed component time over summed latency (where the organisation's decision time goes). Both sum to 1. Component medians are reported separately and are not added together. |
 
 ## 2. Decision criticality
 
@@ -39,17 +49,24 @@ event_at → recognized_at → analysis_done_at → approved_at → implemented_
 | Context synthesis | Computational tooling relates historical decisions and dependencies and condenses technical detail into briefings | `declat/context.py`: TF-IDF similarity over past decisions and a Markdown brief (criticality, route, policy context, options, related decisions and their outcomes, a record section). A summarizer can be plugged in but is not required |
 | Progressive authority | Newer teams work under stricter approval and mature teams have more autonomy, with escalation beyond a set limit; oversight goes where uncertainty is greatest | `declat/authority.py`: a ladder L0–L4 mapping to the maximum autonomous tier. Promotion criteria cover decisions made, rework rate, escalation accuracy and missed escalations; demotion is triggered by repeated missed escalations or high rework. Records can be built from decision logs |
 
-`declat/router.py` combines the four patterns in a fixed order: policy deny → policy allow at tier ≤ T1 (configurable) → escalation tier for the decision type → the actor's authority → owner approval.
+`declat/router.py` combines the four patterns in a fixed order, strictest first: policy deny → mandatory decision-rights escalation → manual review when the classification was incomplete → policy allow at tier ≤ T1 (configurable) → the actor's authority → owner approval. A policy allow rule never bypasses a decision-rights escalation. The route is a **recommendation**: the toolkit records and explains it but does not enforce it against deployment or approval systems.
+
+**Input safety.**
+
+- *Criticality* rejects unknown attribute values and ambiguous booleans (`"maybe"`); `"true"`/`"false"` strings from CSV or YAML are read strictly. A missing required attribute (`reversibility`, `blast_radius`, `data_sensitivity`) is assumed to take its worst value and the result is flagged `manual_review`. Custom matrices must be 4 × 4 tiers.
+- *Policy* documents are validated on load: every rule needs a unique `id`, a valid effect and an explicit `when`; an unconditional rule must say `match_all: true`. Operators, operand types and regular expressions are checked. A missing fact never satisfies `eq`, and always satisfies `ne`/`not_in` (fail safe).
+- *Decision rights* are validated on load (owner, tiers, `escalate_to`, fallback). `escalation_sla_hours` is informational: it is reported, not enforced.
+- *Authority* evidence keeps different measurements apart: formal authority violations (decided above the ladder without escalating), risk-based misses (within formal authority, but a person judged escalation was needed), premature escalations, and how many verdicts came from a person versus the ladder. A person's judgment (`escalation_appropriate`, `escalation_needed`) takes precedence over inference. With no escalation calls observed, escalation accuracy is *insufficient evidence*, not 100%.
 
 ## 4. Measurable proxies
 
 | Proxy (paper) | Computation (`declat/proxies.py`) |
 |---|---|
-| Approval queue time | Median and p90 queue hours per decision; median active review hours; queue share of all approval time; mean hand-offs |
-| Review loop count | 1 + the number of `changes_requested` outcomes; mean, max, and share over the tier's loop cap |
-| Escalation frequency | Escalations per decision; share judged inappropriate (where rated) |
+| Approval queue time | Median and p90 queue hours per decision; median active review hours; queue share of all approval time (time-weighted, fully timed decisions only); mean hand-offs |
+| Review loop count | 1 + the number of `changes_requested` outcomes; mean, max, and share over the tier's loop cap (T0's cap is 0) |
+| Escalation frequency | Escalation events per decision; share of escalated decisions judged inappropriate (where a person rated them) |
 | Rework churn | Share of decisions reworked; total rework hours |
-| Incident decision delay | For incident decisions: median latency, with median analysis (diagnosis) and coordination shown separately |
+| Incident decision delay | For complete incident decisions: median latency and the mean per-decision share of coordination; median diagnosis and coordination shown separately |
 | Bucketing (the paper's "cluster by decision type, department or risk rating") | `bucket(decisions, by="decision_type" \| "team" \| "tier" \| "tag")` |
 
 `diagnose()` turns a summary into findings. Each finding is linked to the pattern that addresses it, using default thresholds that can be overridden (queue share 0.6, mean loops 2.0, escalations 0.3 per decision, inappropriate escalation 0.25, rework 0.15, SLA breach 0.3, incident coordination share 0.4).
@@ -67,11 +84,13 @@ The paper's proxies become scoring signals for judgment (`declat/simulation.py`,
 | outcome | 1 − mean rework risk |
 | reasoning | Mean rationale score: concepts hit / 3, capped at 1; 0 if fewer than 4 words; flagged *needs human review* |
 
-The overall score is the mean of the dimensions present. Proficiency is Emerging below 0.5, Developing from 0.5 to 0.8, and Day-one ready at 0.8 or above.
+The overall score is the unweighted mean of the dimensions a scenario assesses; each report lists `assessed_dimensions` and `not_assessed`. Scenarios supply different signals, so compare overall scores between runs of the same scenario, not across scenarios. A common assessment blueprint for cross-scenario comparison is future work.
+
+Simulated rework is the sum of each choice's estimated rework risk. It is stored as `expected_rework` and assessed with `rework_basis = "expected"`, never presented as observed rework. Simulation levels are practice feedback, not workplace authority. Proficiency is Emerging below 0.5, Developing from 0.5 to 0.8, and Day-one ready at 0.8 or above.
 
 Progressive authority applies to learners too. Each run adds to a track record, assessed over the last five runs with the same ladder logic, using minimum decision counts scaled to simulation volume (3, 6, 9, 11). Scenarios unlock by level.
 
-**Parity.** `tests/golden_runs.json` holds 48 scored runs. The Python tests and `tools/check_js_parity.mjs` both replay them, so the browser and the CLI produce identical scores.
+**Parity.** The browser engine (`web/engine.js`) reimplements classification, the authority ladder, simulation scoring and profiles, decision-log validation, summaries, diagnoses and buckets, and routing *without* policy or rights files. `tools/make_golden.py` records Python's results in `tests/golden_runs.json` (48 scored runs) and `tests/parity_fixtures.json` (the full classifier grid of 12,288 input combinations, invalid inputs, 95 routes, the sample and an edge-case log, CSV import and a 48-step learner profile). `tools/check_js_parity.mjs` compares the browser engine with all of them. Policy-as-code, decision rights and context briefs exist only in Python. Regenerating the fixtures changes the expected values too, so treat each release's fixtures as its reviewed reference; `make_golden.py --check` fails CI when they are stale.
 
 ## 6. What this implementation does not claim
 
