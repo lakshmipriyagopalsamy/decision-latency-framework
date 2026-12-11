@@ -77,7 +77,7 @@ declat/          library and CLI (stdlib + PyYAML)
 declat/scenarios/ 12 simulation scenarios (YAML, CC BY 4.0)
 examples/        policies, decision rights, requests, synthetic log generator
 web/             static browser playground (engine.js mirrors the Python scoring)
-docs/            METHOD (paper → implementation), DATA_SCHEMA, DOI guide
+docs/            METHOD (paper → implementation), DATA_SCHEMA, VALIDATION protocol, DOI guide
 tests/           pytest suite + golden runs shared with the JS parity check
 PLAYBOOK.md      the practitioner and educator playbook (CC BY 4.0)
 ```

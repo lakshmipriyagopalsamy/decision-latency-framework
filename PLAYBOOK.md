@@ -301,6 +301,18 @@ pytest && node tools/check_js_parity.mjs
 - **Construct validity of simulations.** Choices are authored, so test them against expert panels and real performance.
 - **Synthetic data.** `examples/sample-decisions.json` is randomly generated and must never be cited as evidence.
 
+### 5.4 Validation protocol
+
+The question that matters for adoption is whether *another* organization can apply the framework, get consistent measurements, and show that the patterns improve outcomes. [docs/VALIDATION.md](docs/VALIDATION.md) sets out how to test that, in three separate studies:
+
+| Study | Question | Core evidence |
+|---|---|---|
+| A. Measurement reliability | Do different analysts get the same numbers from the same decisions, and are they stable when nothing changes? | ICC for durations, weighted kappa for tiers, kappa or AC1 for human ratings, exact re-runs at a pinned version DOI, a data-quality gate |
+| B. Intervention effectiveness | Does each pattern improve its target proxy without degrading quality (H1–H4)? | Pre-registered stepped-wedge or difference-in-differences design, one primary outcome per hypothesis, non-inferiority guardrails on rework, censoring and clustering handled |
+| C. Simulation validity | Do scenario scores reflect expert judgment and predict on-the-job judgment (H5)? | Expert panel content validity, think-aloud checks, a common assessment form, blind manager ratings at 3 and 6 months |
+
+Run Study A first: an effect cannot be shown on a measure that is not yet reliable. Until Study C is complete, treat simulation scores as practice feedback only.
+
 ---
 
 ## 6. Templates

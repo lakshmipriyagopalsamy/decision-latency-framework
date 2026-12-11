@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Draft validation protocol (`docs/VALIDATION.md`, PLAYBOOK §5.4): measurement reliability, intervention effectiveness and simulation validity studies, with a replication package and reporting checklist.
+
 ## 1.0.2 (2026-12-10)
 
 Fixes from a third code review.
