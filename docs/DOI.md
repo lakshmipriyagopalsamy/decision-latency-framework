@@ -21,6 +21,7 @@ The repository is connected to Zenodo through GitHub, and every published GitHub
 | | DOI |
 |---|---|
 | Concept DOI (always the newest version; use in general citations) | [10.5281/zenodo.25078155](https://doi.org/10.5281/zenodo.25078155) |
+| v1.0.2 | [10.5281/zenodo.25079125](https://doi.org/10.5281/zenodo.25079125) |
 | v1.0.1 | [10.5281/zenodo.25078722](https://doi.org/10.5281/zenodo.25078722) |
 
 ## Releasing a new version
